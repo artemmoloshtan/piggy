@@ -651,13 +651,15 @@
   }
   .sym {
     cursor: pointer;
-    color: #1d4ed8;
+    color: inherit;
+    font: inherit;
     font-weight: 700;
-    text-decoration: underline dotted;
+    background: none;
+    border: 0;
+    padding: 0;
   }
-  .sym:hover {
-    color: var(--gold-dark);
-  }
+  .sym::after { content: ' →'; opacity: 0; transition: opacity .15s; color: var(--muted); }
+  .sym:hover::after, .sym:focus-visible::after { opacity: 1; }
   tr.hl td {
     background: rgba(255, 246, 204, 0.8) !important;
   }
@@ -1070,6 +1072,33 @@
     #print-report:not(:empty) { display: block !important; }
     #print-report table { margin-top: 12px; }
   }
+  /* Phase 1 UI */
+  .help-section { margin-top: 28px; }
+  .help-section > summary { font-size: 15px; font-weight: 700; color: var(--ink); padding: 6px 0; cursor: pointer; }
+  .help-section .help-heading { margin-top: 28px; }
+  .help-section .info { margin-top: 8px; }
+  details.faq li { margin-bottom: 8px; }
+  .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--blue); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .link-btn.link-danger { color: var(--red); }
+  .review-table td { white-space: normal; vertical-align: top; }
+  .review-table td.fix { color: var(--ink-sub); }
+  .sev { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); white-space: nowrap; }
+  .sev-error { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+  .sev-warning { background: var(--gold-surface); color: var(--gold); }
+  #print-status { font-size: .875rem; }
+  .total-row td:first-child { white-space: nowrap; }
+  td.base-total { font-weight: 800; color: var(--green); }
+  td.strong { font-weight: 700; }
+  tr.note-row td { color: var(--ink-sub); background: var(--bg-subtle); font-size: 12.5px; }
+  tr.note-warn td { color: var(--gold); background: var(--gold-surface); font-weight: 600; }
+  tr.note-info td { color: var(--blue); background: var(--blue-bg); font-weight: 600; }
+  .table-note { margin-top: 10px; }
+  details.lots summary { cursor: pointer; text-decoration: underline dotted; }
+  details.lots ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+  .price-input[aria-invalid="true"] { border-color: var(--red); }
+  tr[data-trade] { cursor: pointer; }
+  tr[data-trade]:focus-visible td { outline: 2px solid var(--focus); outline-offset: -2px; }
+
   /* Gain / loss states (replace inline hex colours) */
   .is-gain { color: var(--green); }
   .is-loss { color: var(--red); }
@@ -1083,7 +1112,6 @@
   .cell-weight { font-size: 12px; color: var(--ink-sub); }
   .pie-card-total { font-size: 12.5px; font-weight: 700; color: var(--ink-sub); }
   .pie-legend-right { display: flex; align-items: center; gap: 12px; }
-  .lots-hint { cursor: help; border-bottom: 1px dotted var(--ink-sub); }
 </style>
 </head>
 <body>
@@ -1183,104 +1211,106 @@
       <div id="chart-container"></div>
     </details>
 
-    <nav class="tabs" id="tabs" data-i18n-aria="detailNav" aria-label="Podrobnosti výpočtu">
-      <button data-tab="souhrn" class="active" aria-pressed="true" data-i18n="tabSouhrn">Souhrn</button>
-      <button data-tab="roky" aria-pressed="false" data-i18n="tabRoky">Podle roků</button>
-      <button data-tab="akcie" aria-pressed="false" data-i18n="tabAkcie">Podle tickeru</button>
-      <button data-tab="pozice" aria-pressed="false" data-i18n="tabPozice">Otevřené pozice</button>
+    <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="detailNav" aria-label="Podrobnosti výpočtu">
+      <button data-tab="souhrn" id="tab-souhrn" role="tab" aria-controls="panel-souhrn" aria-selected="true" tabindex="0" class="active" data-i18n="tabSouhrn">Souhrn</button>
+      <button data-tab="roky" id="tab-roky" role="tab" aria-controls="panel-roky" aria-selected="false" tabindex="-1" data-i18n="tabRoky">Podle roků</button>
+      <button data-tab="akcie" id="tab-akcie" role="tab" aria-controls="panel-akcie" aria-selected="false" tabindex="-1" data-i18n="tabAkcie">Podle tickeru</button>
+      <button data-tab="pozice" id="tab-pozice" role="tab" aria-controls="panel-pozice" aria-selected="false" tabindex="-1" data-i18n="tabPozice">Otevřené pozice</button>
     </nav>
 
-    <div class="panel active" id="panel-souhrn">
+    <div class="panel active" id="panel-souhrn" role="tabpanel" aria-labelledby="tab-souhrn" tabindex="0">
       <h2 class="section" data-i18n="secSouhrn">Souhrn – Zdanitelné příjmy a výdaje podle roků</h2>
       <div id="out-souhrn"></div>
     </div>
-    <div class="panel" id="panel-roky">
+    <div class="panel" id="panel-roky" role="tabpanel" aria-labelledby="tab-roky" tabindex="0">
       <h2 class="section" data-i18n="secRoky">Daňový deník obchodů podle roků</h2>
       <div id="out-roky"></div>
     </div>
-    <div class="panel" id="panel-akcie">
+    <div class="panel" id="panel-akcie" role="tabpanel" aria-labelledby="tab-akcie" tabindex="0">
       <h2 class="section" data-i18n="secAkcie">Přehled podle jednotlivých tickerů</h2>
       <div id="out-akcie"></div>
     </div>
-    <div class="panel" id="panel-pozice">
+    <div class="panel" id="panel-pozice" role="tabpanel" aria-labelledby="tab-pozice" tabindex="0">
       <h2 class="section" data-i18n="secPozice">Otevřené pozice a alokace portfolia</h2>
       <div id="out-pozice"></div>
     </div>
   </section>
   <section class="print-only" id="print-report" lang="cs"></section>
 
-  <!-- Technical Information & Exchange Rates -->
-  <details id="info-rates">
-    <summary data-i18n="ratesSummary">Použité směnné kurzy (Jednotné kurzy GFŘ)</summary>
-    <table class="rates">
-      <thead><tr><th>Rok</th><th class="num">USD / CZK</th><th class="num">EUR / CZK</th></tr></thead>
-      <tbody id="rates-body"></tbody>
-    </table>
-    <p class="info" style="margin-top:8px" data-i18n="ratesInfo">
-      Piggy používá oficiální jednotné kurzy vyhlašované každoročně Generálním finančním ředitelstvím (GFŘ).
-      Daňové příjmy a výdaje jsou přepočítávány jednotnou metodou zveřejněnou ve výstupu.
-    </p>
-  </details>
-
-  <!-- Comprehensive Legal Use Case & Technical Guide -->
-  <h2 class="section" style="margin-top:32px" data-i18n="faqSectionTitle">Daňový průvodce ČR &amp; dokumentace k importu</h2>
-
-  <details class="faq">
-    <summary data-i18n="faq1Summary">🇨🇿 Základy daňového práva ČR &amp; použití § 10 ZDP</summary>
-    <div data-i18n-html="faq1Body">
-      <p>Piggy je navržen speciálně pro daňové rezidenty v <strong>České republice</strong> obchodující s cennými papíry (akcie, ETF, podílové fondy, dluhopisy) a kryptoměnami podle Zákona o daních z příjmů (<em>č. 586/1992 Sb. – ZDP</em>):</p>
-      <ul>
-        <li style="margin-bottom:8px"><strong>§ 10 ZDP (Ostatní příjmy – Kapitálové zisky)</strong>: Příjmy z úplatného převodu cenných papírů u fyzických osob podléhají dani jako ostatní příjmy. Základ daně = Zdanitelné příjmy − (Výdaje na pořízení + Poplatky související s pořízením a prodejem).</li>
-        <li style="margin-bottom:8px"><strong>Párování metodou FIFO</strong>: Piggy používá a ve výstupu zveřejňuje metodu <strong>First-In, First-Out (FIFO)</strong>. Uživatel odpovídá za její soulad se svou evidencí.</li>
-        <li style="margin-bottom:8px"><strong>3letý časový test (§ 4 odst. 1 písm. w) ZDP)</strong>: Příjmy z prodeje cenných papírů držených déle než <strong>36 měsíců (3 roky)</strong> jsou zcela osvobozeny od daně z příjmů. (U CP pořízených do 31. 12. 2013 platí historický 6měsíční test). Piggy automaticky detekuje osvobozené obchody, odděluje jejich výdaje a osvobozené příjmy vykazuje zvlášť.</li>
-        <li style="margin-bottom:8px"><strong>Roční limit příjmů 100 000 Kč (§ 4 odst. 1 písm. w) ZDP)</strong>: Pokud celkové hrubé příjmy z neosvobozených prodejů cenných papírů nepřesáhnou v kalendářním roce 100 000 Kč, jsou tyto příjmy ze zákona osvobozeny a neuvádějí se v daňovém přiznání. Piggy vás na splnění limitu automaticky upozorní.</li>
-        <li style="margin-bottom:8px"><strong>Jednotné kurzy GFŘ</strong>: Obchody v cizích měnách (USD, EUR) jsou přepočítávány oficiálními jednotnými kurzy vyhlašovanými každoročně Generálním finančním ředitelstvím (GFŘ). Nákupy se přepočítávají kurzem roku pořízení, prodeje kurzem roku prodeje.</li>
-        <li><strong>Zákaz kompenzace ztrát</strong>: Ztrátu z obchodování s cennými papíry nelze v ČR kompenzovat proti příjmům ze zaměstnání (§ 6) ani podnikání (§ 7) a nelze ji přenášet do dalších zdaňovacích období.</li>
-      </ul>
-    </div>
-  </details>
-
-  <details class="faq">
-    <summary data-i18n="faq2Summary">📂 Podporované formáty importu, oddělovače a brokeři</summary>
-    <div data-i18n-html="faq2Body">
-      <p>Piggy podporuje import přetažením souboru (drag &amp; drop), výběrem ze zařízení i přímým vložením ze schránky (<code>Ctrl+V</code> / <code>Cmd+V</code>):</p>
-      <ul>
-        <li style="margin-bottom:6px"><strong>Typy souborů</strong>: <code>.csv</code>, <code>.tsv</code> a <code>.txt</code>.</li>
-        <li style="margin-bottom:6px"><strong>Oddělovače</strong>: Automatická detekce středníku (<code>;</code>), čárky (<code>,</code>) i tabulátoru (<code>\t</code>).</li>
-        <li style="margin-bottom:6px"><strong>Číselné formáty</strong>: Podpora české desetinné čárky (<code>120,50</code>) i tečky (<code>120.50</code>), mezer mezi tisíci (<code>1 250,00</code>) a automatické odstraňování měnových symbolů (<code>100$</code>, <code>25 €</code>, <code>850 Kč</code>).</li>
-        <li style="margin-bottom:6px"><strong>Formáty data</strong>: Podpora <code>DD.MM.YYYY HH:MM</code>, <code>DD.MM.YYYY</code>, <code>YYYY-MM-DD HH:MM</code>, <code>YYYY-MM-DD</code> a lomítkového zápisu <code>DD/MM/YYYY</code>.</li>
-        <li><strong>Podporovaní brokeři a zdroje</strong>:
-          <strong>Fio banka e-Broker</strong> (přímý export CSV),
-          <strong>Degiro</strong> (CSV transakcí),
-          <strong>Interactive Brokers</strong> (přehled obchodů / Activity Flex Query),
-          <strong>Revolut</strong>, <strong>XTB</strong>, <strong>Trading 212</strong>, <strong>Google Sheets</strong> a <strong>Microsoft Excel</strong>.
-        </li>
-      </ul>
-    </div>
-  </details>
-
-  <details class="faq">
-    <summary data-i18n="faq3Summary">📋 Požadované sloupce a názvy záhlaví (česky a anglicky)</summary>
-    <div data-i18n-html="faq3Body">
-      <p>Piggy rozpoznává jak české standardní názvy sloupců (např. export z Fio e-Brokera), tak anglické alternativy:</p>
-      <table class="faq-cols">
-        <thead><tr><th>České záhlaví</th><th>Anglická alternativa</th><th>Význam &amp; povolené hodnoty</th><th>Příklad</th></tr></thead>
-        <tbody>
-          <tr><td><code>Datum obchodu</code></td><td><code>Date</code>, <code>Trade Date</code></td><td>Časové razítko provedení transakce</td><td>15.03.2023 14:30</td></tr>
-          <tr><td><code>Směr</code></td><td><code>Direction</code>, <code>Type</code></td><td>Nákup / Buy / B nebo Prodej / Sell / S</td><td>Nákup</td></tr>
-          <tr><td><code>Symbol</code></td><td><code>Ticker</code>, <code>Asset</code></td><td>Ticker akcie, ETF nebo tag aktiva</td><td>FIFO</td></tr>
-          <tr><td><code>Cena</code></td><td><code>Price</code></td><td>Realizační cena za kus / podíl</td><td>120,00 $</td></tr>
-          <tr><td><code>Počet</code></td><td><code>Quantity</code>, <code>Qty</code></td><td>Počet kusů / množství</td><td>25</td></tr>
-          <tr><td><code>Měna</code></td><td><code>Currency</code></td><td>CZK, USD, EUR (Kč, $, €)</td><td>USD</td></tr>
-          <tr><td><code>Objem</code></td><td><code>Volume</code>, <code>Total</code></td><td>Celkový objem obchodu před poplatky</td><td>-3 000,00 $</td></tr>
-          <tr><td><code>Poplatky</code></td><td><code>Fees</code>, <code>Fee</code></td><td>Poplatek brokerovi za provedení obchodu</td><td>10,00 $</td></tr>
-        </tbody>
+  <details class="help-section" id="help" open>
+    <summary data-i18n="helpTitle">Nápověda, kurzy a daňový průvodce</summary>
+    <details id="info-rates">
+      <summary data-i18n="ratesSummary">Použité směnné kurzy (Jednotné kurzy GFŘ)</summary>
+      <table class="rates">
+        <thead><tr><th>Rok</th><th class="num">USD / CZK</th><th class="num">EUR / CZK</th></tr></thead>
+        <tbody id="rates-body"></tbody>
       </table>
-    </div>
-  </details>
-  <details class="faq">
-    <summary data-i18n="faqAuditTitle">Kontroly importu a návaznost výstupů</summary>
-    <p data-i18n="faqAuditBody"></p>
+      <p class="info" data-i18n="ratesInfo">
+        Piggy používá oficiální jednotné kurzy vyhlašované každoročně Generálním finančním ředitelstvím (GFŘ).
+        Daňové příjmy a výdaje jsou přepočítávány jednotnou metodou zveřejněnou ve výstupu.
+      </p>
+    </details>
+
+    <!-- Comprehensive Legal Use Case & Technical Guide -->
+    <h2 class="section help-heading" data-i18n="faqSectionTitle">Daňový průvodce ČR &amp; dokumentace k importu</h2>
+
+    <details class="faq">
+      <summary data-i18n="faq1Summary">Základy daňového práva ČR &amp; použití § 10 ZDP</summary>
+      <div data-i18n-html="faq1Body">
+        <p>Piggy je navržen speciálně pro daňové rezidenty v <strong>České republice</strong> obchodující s cennými papíry (akcie, ETF, podílové fondy, dluhopisy) a kryptoměnami podle Zákona o daních z příjmů (<em>č. 586/1992 Sb. – ZDP</em>):</p>
+        <ul>
+          <li><strong>§ 10 ZDP (Ostatní příjmy – Kapitálové zisky)</strong>: Příjmy z úplatného převodu cenných papírů u fyzických osob podléhají dani jako ostatní příjmy. Základ daně = Zdanitelné příjmy − (Výdaje na pořízení + Poplatky související s pořízením a prodejem).</li>
+          <li><strong>Párování metodou FIFO</strong>: Piggy používá a ve výstupu zveřejňuje metodu <strong>First-In, First-Out (FIFO)</strong>. Uživatel odpovídá za její soulad se svou evidencí.</li>
+          <li><strong>3letý časový test (§ 4 odst. 1 písm. w) ZDP)</strong>: Příjmy z prodeje cenných papírů držených déle než <strong>36 měsíců (3 roky)</strong> jsou zcela osvobozeny od daně z příjmů. (U CP pořízených do 31. 12. 2013 platí historický 6měsíční test). Piggy automaticky detekuje osvobozené obchody, odděluje jejich výdaje a osvobozené příjmy vykazuje zvlášť.</li>
+          <li><strong>Roční limit příjmů 100 000 Kč (§ 4 odst. 1 písm. w) ZDP)</strong>: Pokud celkové hrubé příjmy z neosvobozených prodejů cenných papírů nepřesáhnou v kalendářním roce 100 000 Kč, jsou tyto příjmy ze zákona osvobozeny a neuvádějí se v daňovém přiznání. Piggy vás na splnění limitu automaticky upozorní.</li>
+          <li><strong>Jednotné kurzy GFŘ</strong>: Obchody v cizích měnách (USD, EUR) jsou přepočítávány oficiálními jednotnými kurzy vyhlašovanými každoročně Generálním finančním ředitelstvím (GFŘ). Nákupy se přepočítávají kurzem roku pořízení, prodeje kurzem roku prodeje.</li>
+          <li><strong>Zákaz kompenzace ztrát</strong>: Ztrátu z obchodování s cennými papíry nelze v ČR kompenzovat proti příjmům ze zaměstnání (§ 6) ani podnikání (§ 7) a nelze ji přenášet do dalších zdaňovacích období.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary data-i18n="faq2Summary">Podporované formáty importu, oddělovače a brokeři</summary>
+      <div data-i18n-html="faq2Body">
+        <p>Piggy podporuje import přetažením souboru (drag &amp; drop), výběrem ze zařízení i přímým vložením ze schránky (<code>Ctrl+V</code> / <code>Cmd+V</code>):</p>
+        <ul>
+          <li><strong>Typy souborů</strong>: <code>.csv</code>, <code>.tsv</code> a <code>.txt</code>.</li>
+          <li><strong>Oddělovače</strong>: Automatická detekce středníku (<code>;</code>), čárky (<code>,</code>) i tabulátoru (<code>\t</code>).</li>
+          <li><strong>Číselné formáty</strong>: Podpora české desetinné čárky (<code>120,50</code>) i tečky (<code>120.50</code>), mezer mezi tisíci (<code>1 250,00</code>) a automatické odstraňování měnových symbolů (<code>100$</code>, <code>25 €</code>, <code>850 Kč</code>).</li>
+          <li><strong>Formáty data</strong>: Podpora <code>DD.MM.YYYY HH:MM</code>, <code>DD.MM.YYYY</code>, <code>YYYY-MM-DD HH:MM</code>, <code>YYYY-MM-DD</code> a lomítkového zápisu <code>DD/MM/YYYY</code>.</li>
+          <li><strong>Podporovaní brokeři a zdroje</strong>:
+            <strong>Fio banka e-Broker</strong> (přímý export CSV),
+            <strong>Degiro</strong> (CSV transakcí),
+            <strong>Interactive Brokers</strong> (přehled obchodů / Activity Flex Query),
+            <strong>Revolut</strong>, <strong>XTB</strong>, <strong>Trading 212</strong>, <strong>Google Sheets</strong> a <strong>Microsoft Excel</strong>.
+          </li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="faq">
+      <summary data-i18n="faq3Summary">Požadované sloupce a názvy záhlaví (česky a anglicky)</summary>
+      <div data-i18n-html="faq3Body">
+        <p>Piggy rozpoznává jak české standardní názvy sloupců (např. export z Fio e-Brokera), tak anglické alternativy:</p>
+        <table class="faq-cols">
+          <thead><tr><th>České záhlaví</th><th>Anglická alternativa</th><th>Význam &amp; povolené hodnoty</th><th>Příklad</th></tr></thead>
+          <tbody>
+            <tr><td><code>Datum obchodu</code></td><td><code>Date</code>, <code>Trade Date</code></td><td>Časové razítko provedení transakce</td><td>15.03.2023 14:30</td></tr>
+            <tr><td><code>Směr</code></td><td><code>Direction</code>, <code>Type</code></td><td>Nákup / Buy / B nebo Prodej / Sell / S</td><td>Nákup</td></tr>
+            <tr><td><code>Symbol</code></td><td><code>Ticker</code>, <code>Asset</code></td><td>Ticker akcie, ETF nebo tag aktiva</td><td>FIFO</td></tr>
+            <tr><td><code>Cena</code></td><td><code>Price</code></td><td>Realizační cena za kus / podíl</td><td>120,00 $</td></tr>
+            <tr><td><code>Počet</code></td><td><code>Quantity</code>, <code>Qty</code></td><td>Počet kusů / množství</td><td>25</td></tr>
+            <tr><td><code>Měna</code></td><td><code>Currency</code></td><td>CZK, USD, EUR (Kč, $, €)</td><td>USD</td></tr>
+            <tr><td><code>Objem</code></td><td><code>Volume</code>, <code>Total</code></td><td>Celkový objem obchodu před poplatky</td><td>-3 000,00 $</td></tr>
+            <tr><td><code>Poplatky</code></td><td><code>Fees</code>, <code>Fee</code></td><td>Poplatek brokerovi za provedení obchodu</td><td>10,00 $</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <details class="faq">
+      <summary data-i18n="faqAuditTitle">Kontroly importu a návaznost výstupů</summary>
+      <p data-i18n="faqAuditBody"></p>
+    </details>
   </details>
 </main>
 
@@ -1692,7 +1722,7 @@ function computeAll(trades){
     if (!tr.transactionId) continue;
     const key = JSON.stringify([tr.transactionId,tr.tradeDate.getTime(),tr.dir,tr.assetType,tr.symbol,tr.currency,tr.qty,tr.price,tr.fee,tr.wallet]);
     if (seenTransactionLegs.has(key)) {
-      issues.push({severity:'error', row:tr.sourceRow, code:'DUPLICATE_LEG', symbol:tr.symbol});
+      issues.push({severity:'error', row:tr.sourceRow, code:'DUPLICATE_LEG', symbol:tr.symbol, tradeId:tr.id});
     }
     seenTransactionLegs.add(key);
   }
@@ -1765,7 +1795,7 @@ function computeAll(trades){
   const byYearMap = new Map();
   const byYearList = [];
   for (const g of groups){
-    if (g.trade.businessAsset || g.pairs.some(p=>p.buy.businessAsset)) issues.push({severity:'error',row:g.trade.sourceRow,code:'BUSINESS_REVIEW',symbol:g.symbol});
+    if (g.trade.businessAsset || g.pairs.some(p=>p.buy.businessAsset)) issues.push({severity:'error',row:g.trade.sourceRow,code:'BUSINESS_REVIEW',symbol:g.symbol,tradeId:g.trade.id});
     if (!byYearMap.has(g.year)) byYearMap.set(g.year, new Map());
     const ym = byYearMap.get(g.year);
     if (!ym.has(g.currency)) ym.set(g.currency, {incN:0,outN:0,incC:0,outC:0,list:[],count:0,exemptC:0});
@@ -1838,13 +1868,13 @@ function computeAll(trades){
       }
     }
     if (g.hasOpenShort){
-      issues.push({severity:'error', row:g.trade.sourceRow, code:'MISSING_ACQUISITION', symbol:g.symbol, qty:g.openQty});
+      issues.push({severity:'error', row:g.trade.sourceRow, code:'MISSING_ACQUISITION', symbol:g.symbol, qty:g.openQty, tradeId:g.trade.id});
     }
     if (isCryptoType(g.trade.assetType) && !g.trade.transactionId){
-      issues.push({severity:'warning', row:g.trade.sourceRow, code:'MISSING_TX_ID', symbol:g.symbol});
+      issues.push({severity:'warning', row:g.trade.sourceRow, code:'MISSING_TX_ID', symbol:g.symbol, tradeId:g.trade.id});
     }
     if (isCryptoType(g.trade.assetType) && !g.trade.valuationSource){
-      issues.push({severity:'warning', row:g.trade.sourceRow, code:'MISSING_VALUATION_SOURCE', symbol:g.symbol});
+      issues.push({severity:'warning', row:g.trade.sourceRow, code:'MISSING_VALUATION_SOURCE', symbol:g.symbol, tradeId:g.trade.id});
     }
   }
 
@@ -2024,7 +2054,7 @@ const I18N = {
     dropSmall: "Nebo klikněte sem pro výběr souborů z vašeho zařízení",
     pasteBig: "Vložit ze schránky",
     pasteSmall: "Klikněte pro import zkopírovaných obchodů nebo použijte Ctrl+V / Cmd+V",
-    loadedFiles: "📦 Načtené soubory a data",
+    loadedFiles: "Načtené soubory a data",
     clearAll: "✕ Vymazat vše",
     scrollTableHint: "Posuňte tabulku do strany pro další sloupce",
     btnTemplate: "Načíst ukázku",
@@ -2154,12 +2184,12 @@ const I18N = {
     shares: "ks",
     lots: "dávek",
     lot: "Dávka",
-    alert100k: "💡 Celkové hrubé příjmy z prodeje cenných papírů v roce {year} ({val}) nepřesáhly 100 000 Kč — veškeré příjmy z prodeje cenných papírů jsou osvobozeny od daně podle § 4 odst. 1 písm. w) ZDP.",
-    alertCrypto100k: "💡 Hrubé příjmy ze způsobilých kryptoaktiv od 15. 2. 2025 v roce {year} ({val}) nepřesáhly 100 000 Kč — tyto příjmy jsou osvobozeny od daně.",
-    alert40M2025: "⚠️ V roce {year} příjmy podléhající limitu ({val}) přesáhly 40 000 000 Kč. Část nad limit byla poměrně převedena do zdanění. Od roku 2026 tento limit platí pouze pro kryptoaktiva.",
+    alert100k: "Celkové hrubé příjmy z prodeje cenných papírů v roce {year} ({val}) nepřesáhly 100 000 Kč — veškeré příjmy z prodeje cenných papírů jsou osvobozeny od daně podle § 4 odst. 1 písm. w) ZDP.",
+    alertCrypto100k: "Hrubé příjmy ze způsobilých kryptoaktiv od 15. 2. 2025 v roce {year} ({val}) nepřesáhly 100 000 Kč — tyto příjmy jsou osvobozeny od daně.",
+    alert40M2025: "V roce {year} příjmy podléhající limitu ({val}) přesáhly 40 000 000 Kč. Část nad limit byla poměrně převedena do zdanění. Od roku 2026 tento limit platí pouze pro kryptoaktiva.",
     faqAuditTitle: "Kontroly importu a návaznost výstupů",
     faqAuditBody: "Chybějící Poplatky znamenají nulu. Povinné sloupce, neplatná data, čísla a hodnoty Ano/Ne se kontrolují. Obchodní majetek vyžaduje samostatné posouzení a blokuje finální výstup. Vyloučení z osvobození platí pro cenné papíry i krypto. Limit 40 mil. Kč je v roce 2025 společný, od roku 2026 pouze pro kryptoaktiva. Export prodejů uvádí celkové, zdanitelné a osvobozené množství a podepsaný zisk či ztrátu. Při limitu 40 mil. Kč se množství rozděluje poměrem příjmů. Roční omezení výdajů se uplatňuje až v souhrnu každého druhu příjmu. Každý import má vlastní kontroly, i když má stejný název jako jiný soubor.",
-    alert5M: "📢 V roce {year} bylo nalezeno {count} jednotlivých osvobozených příjmů nad 5 000 000 Kč. Ověřte povinnost samostatného oznámení podle § 38v ZDP.",
+    alert5M: "V roce {year} bylo nalezeno {count} jednotlivých osvobozených příjmů nad 5 000 000 Kč. Ověřte povinnost samostatného oznámení podle § 38v ZDP.",
     warnUnsupportedCurrs: "Některé řádky byly přeskočeny kvůli nepodporované měně: {currs}. Piggy podporuje CZK, USD a EUR s oficiálními jednotnými kurzy GFŘ.",
     warnCryptoEligibility: "U kryptoaktiv {symbols} Piggy automaticky vyhodnocuje použitelné časové a hodnotové testy. Pokud je osvobození z konkrétního právního důvodu nepoužitelné, nastavte volitelný sloupec „Vyloučení z osvobození“ na Ano. DEX swap zadejte jako prodej odeslaného a nákup přijatého tokenu.",
     warnProvisionalRate: "Pro rok {year} ještě GFŘ nevyhlásilo oficiální jednotné kurzy měn. Výpočty pro rok {year} jsou orientační s použitím kurzu roku {base}.",
@@ -2175,6 +2205,15 @@ const I18N = {
     taxBaseNote: "Základ daně = Daňové příjmy − Daňové výdaje. Upozornění: Ztrátu z prodeje cenných papírů nelze v ČR kompenzovat proti příjmům ze zaměstnání ani přenášet do dalších let.",
     itemsCount: "{n} položek",
     itemsCountFew: "{n} položky",
+    helpTitle: "Nápověda, kurzy a daňový průvodce",
+    countAccepted: "Obchody: {n}", countEvidence: "Podklady: {n}", countPending: "K ověření: {n}", countDiscarded: "Vyřazeno: {n}",
+    colFix: "Jak opravit",
+    showIssues: "Zobrazit kontroly",
+    printBlockedReason: "PDF blokují chyby: {n}.",
+    printDraftReason: "PDF čeká na ověření položek: {n}.",
+    printDemoReason: "PDF není dostupné pro ukázková data. Nahrajte vlastní soubor.",
+    rowShort: "ř.",
+    goToTrade: "Zobrazit obchod v deníku",
     itemCount: "1 položka",
     clipboardEmpty: "Schránka je prázdná nebo neobsahuje text.",
     clipboardError: "Oprávnění ke schránce nebylo uděleno. Použijte Ctrl+V nebo Cmd+V.",
@@ -2183,11 +2222,11 @@ const I18N = {
     exportSummary: "SOUHRN",
     exportByYear: "PODLE ROKŮ",
     faqSectionTitle: "Daňový průvodce ČR & dokumentace k importu",
-    faq1Summary: "🇨🇿 Základy daňového práva ČR & použití § 10 ZDP",
+    faq1Summary: "Základy daňového práva ČR & použití § 10 ZDP",
     faq1Body: "<p>Piggy připravuje podpůrný výpočet pro soukromé investory podle § 10 ZDP.</p><ul><li><strong>FIFO</strong> je zvolená a ve výstupu zveřejněná metoda párování; uživatel odpovídá za její soulad se svou evidencí.</li><li><strong>Cenné papíry</strong> používají samostatný hodnotový test 100 000 Kč a časový test.</li><li><strong>Kryptoaktiva</strong> mají od 15. 2. 2025 vlastní hodnotový a časový test. EMT jsou z hodnotového testu vyloučeny. Známé omezení osvobození a vazbu na obchodní majetek uveďte ve volitelných sloupcích.</li><li><strong>Limit 40 mil. Kč</strong> se vztahuje na vybraná osvobození z časového testu. Kandidáti jednotlivého osvobozeného příjmu nad 5 mil. Kč se označují k ověření podle § 38v.</li><li><strong>Příloha č. 2</strong> vykazuje jednotlivé druhy § 10 odděleně a výdaje nejvýše do výše příjmů daného druhu.</li></ul>",
-    faq2Summary: "📂 Podporované formáty importu, oddělovače a brokeři",
-    faq2Body: "<p>Piggy podporuje import přetažením souboru (drag &amp; drop), výběrem ze zařízení i přímým vložením ze schránky (<code>Ctrl+V</code> / <code>Cmd+V</code>):</p><ul><li style=\"margin-bottom:6px\"><strong>Typy souborů</strong>: <code>.csv</code>, <code>.tsv</code> a <code>.txt</code>.</li><li style=\"margin-bottom:6px\"><strong>Oddělovače</strong>: Automatická detekce středníku (<code>;</code>), čárky (<code>,</code>) i tabulátoru (<code>\\t</code>).</li><li style=\"margin-bottom:6px\"><strong>Dynamické mapování sloupců</strong>: Sloupce mohou být v libovolném pořadí — Piggy rozpozná záhlaví automaticky.</li><li style=\"margin-bottom:6px\"><strong>Číselné formáty</strong>: Podpora české desetinné čárky (<code>120,50</code>) i tečky (<code>120.50</code>), mezer mezi tisíci (<code>1 250,00</code>) a automatické odstraňování měnových symbolů (<code>100$</code>, <code>25 €</code>, <code>850 Kč</code>).</li><li style=\"margin-bottom:6px\"><strong>Formáty data</strong>: Podpora <code>DD.MM.YYYY HH:MM</code>, <code>DD.MM.YYYY</code>, <code>YYYY-MM-DD HH:MM</code>, <code>YYYY-MM-DD</code> a lomítkového zápisu <code>DD/MM/YYYY</code>.</li><li><strong>Podporovaní brokeři a zdroje</strong>: <strong>Fio banka e-Broker</strong> (přímý export CSV), <strong>Degiro</strong> (CSV transakcí), <strong>Interactive Brokers</strong> (přehled obchodů / Activity Flex Query), <strong>Revolut</strong>, <strong>XTB</strong>, <strong>Trading 212</strong>, <strong>Google Sheets</strong> a <strong>Microsoft Excel</strong>.</li></ul>",
-    faq3Summary: "📋 Požadované sloupce a názvy záhlaví (česky a anglicky)",
+    faq2Summary: "Podporované formáty importu, oddělovače a brokeři",
+    faq2Body: "<p>Piggy podporuje import přetažením souboru (drag &amp; drop), výběrem ze zařízení i přímým vložením ze schránky (<code>Ctrl+V</code> / <code>Cmd+V</code>):</p><ul><li><strong>Typy souborů</strong>: <code>.csv</code>, <code>.tsv</code> a <code>.txt</code>.</li><li><strong>Oddělovače</strong>: Automatická detekce středníku (<code>;</code>), čárky (<code>,</code>) i tabulátoru (<code>\\t</code>).</li><li><strong>Dynamické mapování sloupců</strong>: Sloupce mohou být v libovolném pořadí — Piggy rozpozná záhlaví automaticky.</li><li><strong>Číselné formáty</strong>: Podpora české desetinné čárky (<code>120,50</code>) i tečky (<code>120.50</code>), mezer mezi tisíci (<code>1 250,00</code>) a automatické odstraňování měnových symbolů (<code>100$</code>, <code>25 €</code>, <code>850 Kč</code>).</li><li><strong>Formáty data</strong>: Podpora <code>DD.MM.YYYY HH:MM</code>, <code>DD.MM.YYYY</code>, <code>YYYY-MM-DD HH:MM</code>, <code>YYYY-MM-DD</code> a lomítkového zápisu <code>DD/MM/YYYY</code>.</li><li><strong>Podporovaní brokeři a zdroje</strong>: <strong>Fio banka e-Broker</strong> (přímý export CSV), <strong>Degiro</strong> (CSV transakcí), <strong>Interactive Brokers</strong> (přehled obchodů / Activity Flex Query), <strong>Revolut</strong>, <strong>XTB</strong>, <strong>Trading 212</strong>, <strong>Google Sheets</strong> a <strong>Microsoft Excel</strong>.</li></ul>",
+    faq3Summary: "Požadované sloupce a názvy záhlaví (česky a anglicky)",
     faq3Body: "<p>Sloupce mohou být v libovolném pořadí, ale šablona uvádí nejprve povinné údaje a poté volitelné podklady.</p><h4>Povinné sloupce</h4><table class=\"faq-cols\"><thead><tr><th>České záhlaví</th><th>Anglická alternativa</th><th>Obsah</th><th>Příklad</th></tr></thead><tbody><tr><td><code>Datum obchodu</code></td><td>Date / Trade Date</td><td>Datum a čas provedení</td><td>15.03.2025 14:30</td></tr><tr><td><code>Směr</code></td><td>Direction / Type</td><td>Nákup nebo Prodej</td><td>Prodej</td></tr><tr><td><code>Symbol</code></td><td>Ticker / Asset</td><td>Ticker nebo označení aktiva</td><td>BTC</td></tr><tr><td><code>Cena</code></td><td>Price</td><td>Cena za jednotku</td><td>85 000</td></tr><tr><td><code>Počet</code></td><td>Quantity / Qty</td><td>Počet jednotek</td><td>0,01</td></tr><tr><td><code>Měna</code></td><td>Currency</td><td>CZK, USD nebo EUR</td><td>USD</td></tr><tr><td><code>Typ aktiva</code></td><td>Asset Type / Category</td><td>Akcie, ETF, Kryptoaktivum, EMT nebo ART</td><td>Kryptoaktivum</td></tr></tbody></table><h4>Volitelné sloupce</h4><p>Volitelné sloupce nejsou nutné k načtení řádku, ale zvyšují přesnost a průkaznost výpočtu. Uveďte je vždy, když je máte ve výpisu; položky označené jako důrazně doporučené jsou zvlášť důležité u prodejů, swapů a případné kontroly Finanční správou ČR.</p><table class=\"faq-cols\"><thead><tr><th>České záhlaví</th><th>Anglická alternativa</th><th>Obsah a doporučení</th><th>Příklad</th></tr></thead><tbody><tr><td><code>Objem</code></td><td>Volume / Total / Amount</td><td>Celková hodnota obchodu před poplatky. Doporučeno pro odsouhlasení; pokud chybí, Piggy ji dopočítá z ceny a počtu.</td><td>−1 300,00</td></tr><tr><td><code>Poplatky</code></td><td>Fees / Commission</td><td>Poplatek brokerovi, burze nebo síti. Důrazně doporučeno, protože ovlivňuje pořizovací cenu nebo čistý příjem.</td><td>2,00</td></tr><tr><td><code>Vyloučení z osvobození</code></td><td>Exemption restriction</td><td>Nastavte Ano jen při známém právním důvodu, proč se osvobození nesmí použít. Prázdná hodnota nechá Piggy vyhodnotit běžné testy.</td><td>Ano</td></tr><tr><td><code>Obchodní majetek</code></td><td>Business asset</td><td>Důrazně doporučeno. Uveďte Ano, pokud aktivum bylo v obchodním majetku nebo souviselo s podnikáním.</td><td>Ne</td></tr><tr><td><code>ID transakce</code></td><td>Transaction ID / Tx hash</td><td>Důrazně doporučeno u každého prodeje a swapu. Umožňuje propojit řádek s brokerem nebo blockchainem.</td><td>0xdex-swap</td></tr><tr><td><code>Zdroj</code></td><td>Source / Broker / Exchange</td><td>Důrazně doporučeno. Název brokera, burzy, DEX nebo jiného zdroje transakce.</td><td>Uniswap</td></tr><tr><td><code>Peněženka</code></td><td>Wallet / Account</td><td>Důrazně doporučeno u on-chain transakcí; u brokera lze uvést označení účtu.</td><td>0xwallet</td></tr><tr><td><code>Protihodnota</code></td><td>Counter asset / Pair</td><td>Důrazně doporučeno u swapu, úhrady kryptem nebo jiné nepeněžní dispozice.</td><td>ETH</td></tr><tr><td><code>Zdroj ocenění</code></td><td>Valuation source / Price source</td><td>Důrazně doporučeno, pokud je tržní hodnota odvozena z kurzu burzy, DEX nebo jiného zdroje.</td><td>Uniswap execution</td></tr><tr><td><code>Poznámka</code></td><td>Note / Comment</td><td>Vysvětlení neobvyklé operace, vazby mezi řádky, použitého ocenění nebo ruční úpravy.</td><td>Odchozí část DEX swapu</td></tr></tbody></table>"
   },
   en: {
@@ -2200,7 +2239,7 @@ const I18N = {
     dropSmall: "Or click here to browse files on your device",
     pasteBig: "Paste from Clipboard",
     pasteSmall: "Click to import copied trade cells, or use Ctrl+V / Cmd+V",
-    loadedFiles: "📦 Loaded Files & Datasets",
+    loadedFiles: "Loaded Files & Datasets",
     clearAll: "✕ Clear All",
     scrollTableHint: "Scroll sideways to see more columns",
     btnTemplate: "Load example",
@@ -2330,12 +2369,12 @@ const I18N = {
     shares: "shares",
     lots: "lots",
     lot: "Lot",
-    alert100k: "💡 Total gross proceeds from securities transfers in {year} ({val}) did not exceed 100 000 Kč — all securities sales are exempt from income tax under § 4(1)(w) ZDP.",
-    alertCrypto100k: "💡 Gross proceeds from eligible crypto-assets from 15 February 2025 in {year} ({val}) did not exceed 100,000 Kč — those proceeds are exempt from income tax.",
-    alert40M2025: "⚠️ In {year}, proceeds subject to the ceiling ({val}) exceeded CZK 40,000,000. The excess was proportionally reclassified as taxable. From 2026 this ceiling applies only to crypto-assets.",
+    alert100k: "Total gross proceeds from securities transfers in {year} ({val}) did not exceed 100 000 Kč — all securities sales are exempt from income tax under § 4(1)(w) ZDP.",
+    alertCrypto100k: "Gross proceeds from eligible crypto-assets from 15 February 2025 in {year} ({val}) did not exceed 100,000 Kč — those proceeds are exempt from income tax.",
+    alert40M2025: "In {year}, proceeds subject to the ceiling ({val}) exceeded CZK 40,000,000. The excess was proportionally reclassified as taxable. From 2026 this ceiling applies only to crypto-assets.",
     faqAuditTitle: "Import checks and reconciling exports",
     faqAuditBody: "Omitted Poplatky (fees) default to zero. Required headers, invalid dates, numbers and Yes/No values are checked. Obchodní majetek (business property) requires separate review and blocks final output. Vyloučení z osvobození applies to securities and crypto. The CZK 40 million ceiling is combined in 2025 and crypto-only from 2026. Disposal exports show total, taxable and exempt quantities and signed gains or losses. Quantities affected by the ceiling are allocated in proportion to proceeds. The annual expense limit is applied in the summary for each income category. Each import retains its own checks, including files with identical names.",
-    alert5M: "📢 {count} individual exempt incomes above CZK 5,000,000 were found in {year}. Verify the separate notification duty under § 38v ZDP.",
+    alert5M: "{count} individual exempt incomes above CZK 5,000,000 were found in {year}. Verify the separate notification duty under § 38v ZDP.",
     warnUnsupportedCurrs: "Some rows were skipped due to unsupported currency: {currs}. Piggy supports CZK, USD, and EUR with official GFŘ uniform rates.",
     warnCryptoEligibility: "For crypto-assets {symbols}, Piggy automatically evaluates the applicable holding-period and proceeds tests. If a specific legal restriction prevents an exemption, set the optional Czech source column “Vyloučení z osvobození” to Yes. Record a DEX swap as a sale of the outgoing token and a purchase of the incoming token.",
     warnProvisionalRate: "Official GFŘ uniform rates for {year} have not yet been gazetted. Calculations for {year} are provisional estimates using {base} rates.",
@@ -2351,6 +2390,16 @@ const I18N = {
     taxBaseNote: "Tax Base (Základ daně) = Taxable Income − Taxable Expenses. Note that under Czech tax law, security trading losses cannot be offset against ordinary employment income or carried forward to future years.",
     itemsCount: "{n} items",
     itemCount: "1 item",
+    itemsCountFew: "{n} items",
+    helpTitle: "Help, exchange rates and tax guide",
+    countAccepted: "Trades: {n}", countEvidence: "Evidence: {n}", countPending: "To review: {n}", countDiscarded: "Discarded: {n}",
+    colFix: "How to fix",
+    showIssues: "Show checks",
+    printBlockedReason: "Errors blocking the PDF: {n}.",
+    printDraftReason: "Items to review before the PDF: {n}.",
+    printDemoReason: "The PDF is off for sample data. Import your own file.",
+    rowShort: "row",
+    goToTrade: "Show trade in the ledger",
     clipboardEmpty: "Clipboard is empty or does not contain text.",
     clipboardError: "Clipboard permission was not granted. Please use Ctrl+V or Cmd+V.",
     clipboardNotAvail: "Clipboard API is not available. Please use Ctrl+V or Cmd+V.",
@@ -2358,11 +2407,11 @@ const I18N = {
     exportSummary: "SUMMARY (SOUHRN)",
     exportByYear: "BY YEAR (PODLE ROKŮ)",
     faqSectionTitle: "Czech Tax Guide & Import Documentation",
-    faq1Summary: "🇨🇿 Czech Tax Law Foundations & § 10 ZDP Use Case",
+    faq1Summary: "Czech Tax Law Foundations & § 10 ZDP Use Case",
     faq1Body: "<p>Piggy prepares a supporting calculation for private investors under § 10 ZDP.</p><ul><li><strong>FIFO</strong> is the selected and disclosed matching method; the user remains responsible for consistency with source records.</li><li><strong>Securities</strong> use their own CZK 100,000 proceeds test and holding-period test.</li><li><strong>Crypto-assets</strong> have separate proceeds and holding-period tests from 15 February 2025. EMTs are excluded from the proceeds test. Record any known exemption restriction and business-property connection in the optional columns.</li><li><strong>The CZK 40 million ceiling</strong> applies to specified holding-period exemptions. Individual exempt-income candidates above CZK 5 million are flagged for § 38v review.</li><li><strong>Annex 2</strong> reports each § 10 income kind separately and limits expenses to income within that kind.</li></ul>",
-    faq2Summary: "📂 Supported Import Formats, Delimiters & Brokers",
-    faq2Body: "<p>Piggy accepts files via drag &amp; drop, file selector, or direct clipboard paste (<code>Ctrl+V</code> / <code>Cmd+V</code>):</p><ul><li style=\"margin-bottom:6px\"><strong>File Types</strong>: <code>.csv</code>, <code>.tsv</code>, and <code>.txt</code>.</li><li style=\"margin-bottom:6px\"><strong>Delimiters</strong>: Automatically detects Semicolon (<code>;</code>), Comma (<code>,</code>), and Tab (<code>\\t</code>).</li><li style=\"margin-bottom:6px\"><strong>Dynamic Column Mapping</strong>: Columns can be in any arbitrary order — Piggy maps them automatically.</li><li style=\"margin-bottom:6px\"><strong>Number Formats</strong>: Automatically parses both European decimal commas (<code>120,50</code>) and standard decimal points (<code>120.50</code>), space-separated thousands (<code>1 250,00</code>), and strips currency symbols (<code>100$</code>, <code>25 €</code>, <code>850 Kč</code>).</li><li style=\"margin-bottom:6px\"><strong>Date Formats</strong>: Supports <code>DD.MM.YYYY HH:MM</code>, <code>DD.MM.YYYY</code>, <code>YYYY-MM-DD HH:MM</code>, <code>YYYY-MM-DD</code>, and slash notation <code>DD/MM/YYYY</code>.</li><li><strong>Supported Brokers</strong>: <strong>Fio banka e-Broker</strong> (direct CSV export), <strong>Degiro</strong> (Transactions CSV), <strong>Interactive Brokers</strong> (Trades report / custom flex query), <strong>Revolut</strong>, <strong>XTB</strong>, <strong>Trading 212</strong>, <strong>Google Sheets</strong>, and <strong>Microsoft Excel</strong>.</li></ul>",
-    faq3Summary: "📋 Required Columns & Multilingual Headers (Czech & English)",
+    faq2Summary: "Supported Import Formats, Delimiters & Brokers",
+    faq2Body: "<p>Piggy accepts files via drag &amp; drop, file selector, or direct clipboard paste (<code>Ctrl+V</code> / <code>Cmd+V</code>):</p><ul><li><strong>File Types</strong>: <code>.csv</code>, <code>.tsv</code>, and <code>.txt</code>.</li><li><strong>Delimiters</strong>: Automatically detects Semicolon (<code>;</code>), Comma (<code>,</code>), and Tab (<code>\\t</code>).</li><li><strong>Dynamic Column Mapping</strong>: Columns can be in any arbitrary order — Piggy maps them automatically.</li><li><strong>Number Formats</strong>: Automatically parses both European decimal commas (<code>120,50</code>) and standard decimal points (<code>120.50</code>), space-separated thousands (<code>1 250,00</code>), and strips currency symbols (<code>100$</code>, <code>25 €</code>, <code>850 Kč</code>).</li><li><strong>Date Formats</strong>: Supports <code>DD.MM.YYYY HH:MM</code>, <code>DD.MM.YYYY</code>, <code>YYYY-MM-DD HH:MM</code>, <code>YYYY-MM-DD</code>, and slash notation <code>DD/MM/YYYY</code>.</li><li><strong>Supported Brokers</strong>: <strong>Fio banka e-Broker</strong> (direct CSV export), <strong>Degiro</strong> (Transactions CSV), <strong>Interactive Brokers</strong> (Trades report / custom flex query), <strong>Revolut</strong>, <strong>XTB</strong>, <strong>Trading 212</strong>, <strong>Google Sheets</strong>, and <strong>Microsoft Excel</strong>.</li></ul>",
+    faq3Summary: "Required Columns & Multilingual Headers (Czech & English)",
     faq3Body: "<p>Columns may appear in any order, but the template places required inputs first and optional evidence fields afterwards.</p><h4>Required columns</h4><table class=\"faq-cols\"><thead><tr><th>Czech header</th><th>English alternative</th><th>Content</th><th>Example</th></tr></thead><tbody><tr><td><code>Datum obchodu</code></td><td>Date / Trade Date</td><td>Execution date and time</td><td>15.03.2025 14:30</td></tr><tr><td><code>Směr</code></td><td>Direction / Type</td><td>Buy or Sell</td><td>Sell</td></tr><tr><td><code>Symbol</code></td><td>Ticker / Asset</td><td>Ticker or asset identifier</td><td>BTC</td></tr><tr><td><code>Cena</code></td><td>Price</td><td>Price per unit</td><td>85,000</td></tr><tr><td><code>Počet</code></td><td>Quantity / Qty</td><td>Number of units</td><td>0.01</td></tr><tr><td><code>Měna</code></td><td>Currency</td><td>CZK, USD, or EUR</td><td>USD</td></tr><tr><td><code>Typ aktiva</code></td><td>Asset Type / Category</td><td>Security, ETF, Crypto-asset, EMT, or ART</td><td>Crypto-asset</td></tr></tbody></table><h4>Optional columns</h4><p>Optional columns are not required to import a row, but they improve accuracy and supporting evidence. Populate them whenever the source statement provides the data. Fields marked strongly recommended are especially important for disposals, swaps, and any review by Finanční správa ČR.</p><table class=\"faq-cols\"><thead><tr><th>Czech header</th><th>English alternative</th><th>Content and recommendation</th><th>Example</th></tr></thead><tbody><tr><td><code>Objem</code></td><td>Volume / Total / Amount</td><td>Total trade value before fees. Recommended for reconciliation; Piggy derives it from price and quantity when omitted.</td><td>−1,300.00</td></tr><tr><td><code>Poplatky</code></td><td>Fees / Commission</td><td>Broker, exchange, or network fee. Strongly recommended because it affects acquisition cost or net proceeds.</td><td>2.00</td></tr><tr><td><code>Vyloučení z osvobození</code></td><td>Exemption restriction</td><td>Set Yes only for a known legal reason that prevents an exemption. Blank lets Piggy evaluate the ordinary tests.</td><td>Yes</td></tr><tr><td><code>Obchodní majetek</code></td><td>Business asset</td><td>Strongly recommended. Set Yes when the asset was business property or connected with business activity.</td><td>No</td></tr><tr><td><code>ID transakce</code></td><td>Transaction ID / Tx hash</td><td>Strongly recommended for every disposal and swap. Links the row to a broker record or blockchain transaction.</td><td>0xdex-swap</td></tr><tr><td><code>Zdroj</code></td><td>Source / Broker / Exchange</td><td>Strongly recommended. Name of the broker, exchange, DEX, or other transaction source.</td><td>Uniswap</td></tr><tr><td><code>Peněženka</code></td><td>Wallet / Account</td><td>Strongly recommended for on-chain activity; a broker account label may be used otherwise.</td><td>0xwallet</td></tr><tr><td><code>Protihodnota</code></td><td>Counter asset / Pair</td><td>Strongly recommended for swaps, crypto payments, and other non-cash disposals.</td><td>ETH</td></tr><tr><td><code>Zdroj ocenění</code></td><td>Valuation source / Price source</td><td>Strongly recommended when market value comes from an exchange, DEX, or another quoted source.</td><td>Uniswap execution</td></tr><tr><td><code>Poznámka</code></td><td>Note / Comment</td><td>Explain unusual operations, linked rows, valuation choices, or manual adjustments.</td><td>Outgoing DEX swap leg</td></tr></tbody></table>"
   }
 };
@@ -2405,6 +2454,54 @@ function issueText(issue){
     qty: issue.qty == null ? '—' : fmt(issue.qty, 8),
     value: issue.value || (currentLang === 'en' ? 'not provided' : 'neuvedeno')
   });
+}
+
+// One short, concrete fix per issue code, shown next to each issue.
+const FIX_HINTS = {
+  MISSING_COLUMN: ['Doplňte do záhlaví sloupec „{value}“ a soubor nahrajte znovu.','Add the column “{value}” to the header row and import the file again.'],
+  INVALID_FIELD: ['Opravte hodnotu ve sloupci „{value}“ (číslo, nebo Ano/Ne).','Fix the value in column “{value}” (a number, or Yes/No).'],
+  AMBIGUOUS_NUMBER: ['Zapište číslo bez oddělovače tisíců, např. 1250 nebo 1,25.','Write the number without a thousands separator, e.g. 1250 or 1.25.'],
+  UNSUPPORTED_OPERATION: ['Ve sloupci Směr použijte Nákup nebo Prodej. Jiné operace zpracujte zvlášť.','Use Buy or Sell in the Direction column. Handle other operations separately.'],
+  INVALID_DATE: ['Použijte formát DD.MM.RRRR HH:MM nebo RRRR-MM-DD.','Use DD.MM.YYYY HH:MM or YYYY-MM-DD.'],
+  MISSING_SYMBOL: ['Doplňte ticker do sloupce Symbol.','Fill in the ticker in the Symbol column.'],
+  UNSUPPORTED_CURRENCY: ['Přepočtěte řádek na CZK, USD nebo EUR.','Convert the row to CZK, USD or EUR.'],
+  INVALID_AMOUNT: ['Cena i Počet musí být kladná čísla.','Price and Quantity must be positive numbers.'],
+  UNKNOWN_ASSET_TYPE: ['Do sloupce Typ aktiva zapište Akcie, ETF, Kryptoaktivum nebo EMT.','Set Asset type to Akcie, ETF, Kryptoaktivum or EMT.'],
+  MISSING_ACQUISITION: ['Importujte výpis s nákupem, který tomuto prodeji předchází.','Import the statement with the purchase that precedes this sale.'],
+  DUPLICATE_LEG: ['Odstraňte opakovaný řádek nebo soubor nahraný dvakrát.','Remove the repeated row or the file imported twice.'],
+  MIXED_ASSET_TYPES: ['Sjednoťte Typ aktiva pro tento symbol, nebo použijte odlišné symboly.','Use one asset type per symbol, or give the assets different symbols.'],
+  UNPUBLISHED_RATE: ['Po zveřejnění jednotného kurzu GFŘ aktualizujte Piggy.','Update Piggy once GFŘ publishes the annual rate.'],
+  BUSINESS_REVIEW: ['Posuďte s daňovým poradcem. U obchodního majetku Piggy osvobození nepoužije.','Review with a tax adviser. Piggy applies no exemption to business assets.'],
+  WALLET_REVIEW: ['Ověřte pohyb. Skutečný obchod označte ve sloupci Druh záznamu jako Obchod.','Check the movement. Mark a real trade as Obchod in the record type column.'],
+  MARKET_ESTIMATE: ['Nahraďte odhad skutečnou cenou z potvrzení obchodu.','Replace the estimate with the actual price from the trade confirmation.'],
+  MISSING_TX_ID: ['Doplňte ID transakce (hash), aby byl obchod dohledatelný.','Add the transaction ID (hash) so the trade can be traced.'],
+  MISSING_VALUATION_SOURCE: ['Uveďte, odkud pochází cena (burza, potvrzení).','State where the price comes from (exchange, confirmation).']
+};
+
+function fixHint(issue){
+  const hint = FIX_HINTS[issue.code];
+  if (!hint) return t('otherCheck');
+  return hint[currentLang === 'en' ? 1 : 0].replace('{value}', issue.value || '');
+}
+
+function allTrades(){ return loadedFiles.flatMap(file => file.trades); }
+
+// The imported trade an issue refers to, if it was imported at all.
+function issueTrade(issue){
+  const trades = allTrades();
+  if (issue.tradeId != null) return trades.find(tr => tr.id === issue.tradeId) || null;
+  if (issue.row && issue.datasetId != null) return trades.find(tr => tr.datasetId === issue.datasetId && tr.sourceRow === issue.row) || null;
+  return null;
+}
+
+function issueLocation(issue){
+  const trade = issueTrade(issue);
+  const source = issue.source || (trade && trade.importSource) || '';
+  const row = issue.row || (trade && trade.sourceRow);
+  const text = [source, row ? t('rowShort') + ' ' + row : ''].filter(Boolean).join(' · ') || '—';
+  return trade
+    ? '<button type="button" class="link-btn" data-goto-trade="' + trade.id + '" title="' + esc(t('goToTrade')) + '">' + esc(text) + '</button>'
+    : esc(text);
 }
 
 function warningText(warning){
@@ -2610,7 +2707,11 @@ function readFile(file){
   }).catch(()=>showError('Could not read file: '+file.name));
 }
 
+let helpWasEmpty = true;
 function renderLoaded(){
+  const isEmpty = loadedFiles.length === 0;
+  if (isEmpty !== helpWasEmpty && $('help')) $('help').open = isEmpty;
+  helpWasEmpty = isEmpty;
   const box = $('loaded-box');
   const countEl = $('loaded-count');
   $('input').classList.toggle('has-imports', loadedFiles.length > 0);
@@ -2626,8 +2727,11 @@ function renderLoaded(){
   if (chipsEl){
     chipsEl.innerHTML = loadedFiles.map((f,i)=>{
       const {discarded, evidenceCount, provisionalCount} = f.trades.importCounts;
-      const counts = t('importCounts', {accepted:f.trades.length, evidence:evidenceCount, pending:provisionalCount, discarded});
-      return '<div class="dataset"><div><strong>'+esc(f.name)+'</strong><div class="meta">'+esc(counts)+'</div></div>'+
+      const parts = [esc(t('countAccepted', {n:f.trades.length}))];
+      if (evidenceCount) parts.push(esc(t('countEvidence', {n:evidenceCount})));
+      if (provisionalCount) parts.push('<button type="button" class="link-btn" data-show-issues>'+esc(t('countPending', {n:provisionalCount}))+'</button>');
+      if (discarded) parts.push('<button type="button" class="link-btn link-danger" data-show-issues>'+esc(t('countDiscarded', {n:discarded}))+'</button>');
+      return '<div class="dataset"><div><strong>'+esc(f.name)+'</strong><div class="meta">'+parts.join(' · ')+'</div></div>'+
         '<button class="btn dataset-remove" data-rm="'+i+'" aria-label="'+esc(t('removeDataset'))+'">×</button></div>';
     }).join('');
   }
@@ -2647,7 +2751,7 @@ function clearAll(){
 }
 
 function showError(msg){
-  $('messages').innerHTML = '<div class="err">⚠️ '+esc(msg)+'</div>';
+  $('messages').innerHTML = '<div class="err" role="alert"><span aria-hidden="true">⚠️ </span>'+esc(msg)+'</div>';
 }
 
 function runAll(){
@@ -2736,7 +2840,11 @@ function renderReportStatus(st, year){
     (rows ? '<div class="filing-breakdown"><table><thead><tr><th>'+t('p2IncomeType')+'</th><th class="num">207</th><th class="num">208</th><th class="num">209</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '')+
     renderReview(issues, readiness);
   $('btnPrint').disabled = demo || !groups.length || readiness !== 'ready';
-  $('print-status').textContent = groups.length && readiness !== 'ready' ? t('printNeedsReview') : '';
+  const showLink = ' <button type="button" class="link-btn" data-show-issues>'+t('showIssues')+'</button>';
+  $('print-status').innerHTML = demo ? esc(t('printDemoReason'))
+    : !groups.length || readiness === 'ready' ? ''
+    : readiness === 'blocked' ? esc(t('printBlockedReason', {n: issues.filter(isBlockingIssue).length})) + showLink
+    : esc(t('printDraftReason', {n: issues.length})) + showLink;
 }
 
 function renderReview(issues, readiness){
@@ -2752,16 +2860,19 @@ function renderReview(issues, readiness){
     const group = groups.find(([, , codes]) => codes.includes(issue.code)) ?? groups[4];
     sections.get(group[0]).push(issue);
   }
-  const content = groups.map(([key, action])=>{
-    const list = sections.get(key);
+  const content = groups.map(([key])=>{
+    const list = sections.get(key).slice().sort((a,b)=>isBlockingIssue(b)-isBlockingIssue(a));
     if (!list.length) return '';
-    const rows = list.map(x=>'<tr><td>'+t(isBlockingIssue(x) ? 'severityError' : 'severityWarning')+
-      '</td><td>'+esc(x.row ? [x.source,x.row].filter(Boolean).join(' / ') : (x.source || '—'))+'</td><td>'+esc(issueText(x))+'</td></tr>').join('');
+    const rows = list.map(x=>{
+      const blocking = isBlockingIssue(x);
+      return '<tr><td><span class="sev '+(blocking ? 'sev-error' : 'sev-warning')+'">'+t(blocking ? 'severityError' : 'severityWarning')+'</span></td>'+
+        '<td>'+issueLocation(x)+'</td><td>'+esc(issueText(x))+'</td><td class="fix">'+esc(fixHint(x))+'</td></tr>';
+    }).join('');
     return '<details class="review-group"'+(list.some(isBlockingIssue) ? ' open' : '')+
-      '><summary>'+t(key)+' ('+list.length+')</summary><p class="meta">'+t(action)+'</p><table><thead><tr>'+
-      '<th>'+t('severity')+'</th><th>'+t('sourceRow')+'</th><th>'+t('issue')+'</th></tr></thead><tbody>'+rows+'</tbody></table></details>';
+      '><summary>'+t(key)+' ('+list.length+')</summary><table class="review-table"><thead><tr>'+
+      '<th>'+t('severity')+'</th><th>'+t('sourceRow')+'</th><th>'+t('issue')+'</th><th>'+t('colFix')+'</th></tr></thead><tbody>'+rows+'</tbody></table></details>';
   }).join('');
-  return content ? '<details class="review-list"'+(readiness !== 'ready' ? ' open' : '')+'><summary>'+t('validationDetails')+' ('+issues.length+')</summary>'+content+'</details>' : '';
+  return content ? '<details class="review-list" id="review-list"'+(readiness !== 'ready' ? ' open' : '')+'><summary>'+t('validationDetails')+' ('+issues.length+')</summary>'+content+'</details>' : '';
 }
 
 function filingAmounts(st, year){
@@ -2852,7 +2963,7 @@ function renderPrintReport(st, year){
 function renderWarnings(w){
   const el = $('warnings');
   if (!w || !w.length){ el.innerHTML=''; return; }
-  el.innerHTML = w.map(x=>'<div class="warn">⚠️ '+esc(warningText(x))+'</div>').join('');
+  el.innerHTML = w.map(x=>'<div class="warn"><span aria-hidden="true">⚠️ </span>'+esc(warningText(x))+'</div>').join('');
 }
 
 function renderSouhrn(st){
@@ -2875,7 +2986,7 @@ function renderSouhrn(st){
         '<td class="num">'+fmtMoney(r.incN, r.currency)+'</td><td class="num">'+fmtMoney(-r.outN, r.currency)+'</td>' +
         '<td class="num">'+fmtMoney(r.incC, 'CZK')+'</td><td class="num">'+fmtMoney(-r.outC, 'CZK')+'</td>' +
         '<td class="num">'+fmtMoney(r.exemptC, 'CZK')+'</td>' +
-        '<td class="num">—</td>' +
+        '<td class="num"></td>' +
         '<td>'+(r===yr.rows[0]?'<button class="look" data-goto="rok-'+yr.year+'">'+t('colViewTrades')+'</button>':'')+'</td></tr>';
     }
     const tot = yr.totals;
@@ -2883,24 +2994,24 @@ function renderSouhrn(st){
     h += '<tr class="total-row"><td>' + t('yearTotal') + ' ' + yr.year + '</td><td></td><td class="num"></td><td class="num"></td>' +
       '<td class="num">'+fmtMoney(tot.incC, 'CZK')+'</td><td class="num">'+fmtMoney(-tot.outC, 'CZK')+'</td>' +
       '<td class="num">'+fmtMoney(tot.exemptC, 'CZK')+'</td>' +
-      '<td class="num" style="font-weight:800;color:var(--green)">'+fmtMoney(totNet, 'CZK')+'</td><td></td></tr>';
+      '<td class="num base-total">'+fmtMoney(totNet, 'CZK')+'</td><td></td></tr>';
 
     // 100k Exemption Check: applies only if gross proceeds of all securities transfers <= 100,000 CZK
     if (tot.grossSecuritiesCZK > 0 && tot.grossSecuritiesCZK <= 100000){
-      h += '<tr class="dim"><td colspan="9">' +
+      h += '<tr class="note-row"><td colspan="9">' +
         t('alert100k', { year: yr.year, val: fmtMoney(tot.grossSecuritiesCZK, 'CZK') }) +
         '</td></tr>';
     }
 
     if (tot.amountTestCrypto){
-      h += '<tr class="dim"><td colspan="9">' +
+      h += '<tr class="note-row"><td colspan="9">' +
         t('alertCrypto100k', { year: yr.year, val: fmtMoney(tot.grossCryptoCZK, 'CZK') }) +
         '</td></tr>';
     }
 
     // 2025 40M CZK exemption ceiling alert
     if (tot.applied40MCap){
-      h += '<tr class="dim" style="background:#fffbeb;color:#b45309;font-weight:600"><td colspan="9">' +
+      h += '<tr class="note-row note-warn"><td colspan="9">' +
         t('alert40M2025', { year:yr.year, val: fmtMoney(tot.exemptBefore40MCap, 'CZK') }) +
         '</td></tr>';
     }
@@ -2908,13 +3019,13 @@ function renderSouhrn(st){
     // § 38v is assessed for an individual exempt income, not merely the annual sum.
     const noticeCandidates = exemptNoticeCandidates(yr.rows.flatMap(r=>r.list));
     if (noticeCandidates.length){
-      h += '<tr class="dim" style="background:#eff6ff;color:#1e40af;font-weight:600"><td colspan="9">' +
+      h += '<tr class="note-row note-info"><td colspan="9">' +
         t('alert5M', { year: yr.year, count: noticeCandidates.length }) +
         '</td></tr>';
     }
   }
   h += '</tbody></table>';
-  h += '<p class="info" style="margin-top:10px">' + t('taxBaseNote') + '</p>';
+  h += '<p class="info table-note">' + t('taxBaseNote') + '</p>';
   el.innerHTML = h;
 }
 
@@ -2949,18 +3060,18 @@ function renderRoky(st){
       const tl = typeLabel(tTrade, groups);
       const g = isSale ? groups.find(x=>x.trade.id===tTrade.id) : null;
       const assetTag = tTrade.assetType === 'security'
-        ? '<span class="tag tag-sec">📈 '+assetLabel(tTrade.assetType)+'</span>'
-        : '<span class="tag tag-crypto">🪙 '+assetLabel(tTrade.assetType)+'</span>';
-      h += '<tr data-symbol="'+esc(tTrade.symbol)+'" data-trade="'+tTrade.id+'"' + (isSale ? ' data-rowhl="sale-'+tTrade.id+'"' : '') + '>' +
+        ? '<span class="tag tag-sec">'+assetLabel(tTrade.assetType)+'</span>'
+        : '<span class="tag tag-crypto">'+assetLabel(tTrade.assetType)+'</span>';
+      h += '<tr tabindex="0" data-symbol="'+esc(tTrade.symbol)+'" data-trade="'+tTrade.id+'"' + (isSale ? ' data-rowhl="sale-'+tTrade.id+'"' : '') + '>' +
         '<td>'+esc(fmtDateTime(tTrade.tradeDate))+'</td>' +
         '<td><span class="type '+tl.cls+'">'+tl.text+'</span></td>' +
-        '<td><span class="sym" data-symbol2="'+esc(tTrade.symbol)+'">'+esc(tTrade.symbol)+'</span></td>' +
+        '<td><button type="button" class="sym" data-symbol2="'+esc(tTrade.symbol)+'">'+esc(tTrade.symbol)+'</button></td>' +
         '<td>'+assetTag+'</td>' +
         '<td class="num">'+fmt(tTrade.qty, 4)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.price, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.fee, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(objemOf(tTrade), tTrade.currency)+'</td>' +
-        '<td class="num profit '+(g ? pnlClass(g.profit) : 'dim')+'">'+(g ? fmtMoney(g.profit, tTrade.currency) : '—')+'</td>' +
+        '<td class="num profit '+(g ? pnlClass(g.profit) : 'dim')+'">'+(g ? signed(g.profit, tTrade.currency) : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(g.taxInc, 'CZK') : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(-g.taxOut, 'CZK') : '—')+'</td></tr>';
     }
@@ -2992,17 +3103,17 @@ function renderAkcie(st){
       const isSale = tTrade.dir === 'S';
       const tl = typeLabel(tTrade, s.groups);
       const g = isSale ? s.groups.find(x=>x.trade.id===tTrade.id) : null;
-      h += '<tr data-symbol="'+esc(tTrade.symbol)+'" data-trade="'+tTrade.id+'"' + (isSale ? ' data-rowhl="sale-'+tTrade.id+'"' : '') + '>' +
+      h += '<tr tabindex="0" data-symbol="'+esc(tTrade.symbol)+'" data-trade="'+tTrade.id+'"' + (isSale ? ' data-rowhl="sale-'+tTrade.id+'"' : '') + '>' +
         '<td>'+esc(fmtDateTime(tTrade.tradeDate))+'</td>' +
         '<td><span class="type '+tl.cls+'">'+tl.text+'</span></td>' +
         '<td class="num">'+fmt(tTrade.qty, 4)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.price, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.fee, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(objemOf(tTrade), tTrade.currency)+'</td>' +
-        '<td class="num profit '+(g ? pnlClass(g.profit) : 'dim')+'">'+(g ? fmtMoney(g.profit, tTrade.currency) : '—')+'</td>' +
+        '<td class="num profit '+(g ? pnlClass(g.profit) : 'dim')+'">'+(g ? signed(g.profit, tTrade.currency) : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(g.taxInc, 'CZK') : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(-g.taxOut, 'CZK') : '—')+'</td>' +
-        '<td class="num" style="font-weight:700">'+fmt(f.net, 4)+'</td></tr>';
+        '<td class="num strong">'+fmt(f.net, 4)+'</td></tr>';
     }
     h += '</tbody></table>';
   }
@@ -3104,7 +3215,7 @@ function renderPozice(st){
     '<div class="val" id="kpi-pnl-val">' + kpiPnlHtml(totals) + '</div></div></div>';
   h += '<div id="openpos-pie-container">' + renderPieCardHtml(slices, totals.valueCZK) + '</div>';
 
-  h += '<h3 class="group" style="margin-top:24px">' + t('secPozice') + '</h3>';
+  h += '<h3 class="group">' + t('secPozice') + '</h3>';
   h += '<table id="table-openpos"><thead><tr>' +
     '<th>' + t('colSymbol') + '</th><th>' + t('colDirection') + '</th><th>' + t('colAcqDate') + '</th>' +
     '<th class="num">' + t('colQuantity') + '</th><th class="num">' + t('colAvgEntry') + '</th><th class="num">' + t('colCurPrice') + '</th>' +
@@ -3118,16 +3229,17 @@ function renderPozice(st){
       acqHtml = esc(fmtDateTime(rec.lots[0].trade.tradeDate));
     } else {
       const dates = rec.lots.map(l => l.trade.tradeDate).sort((a,b)=>a-b);
-      const lotsTitle = rec.lots.map((l,idx)=>t('lot')+' '+(idx+1)+': '+fmt(l.qty,4)+' @ '+fmtMoney(l.trade.price, rec.currency)+' ('+fmtDateTime(l.trade.tradeDate)+')').join('\n');
-      acqHtml = '<span class="lots-hint" title="'+esc(lotsTitle)+'">'+fmtDate(dates[0])+' – '+fmtDate(dates[dates.length-1])+' ('+rec.lots.length+' '+t('lots')+')</span>';
+      const lotItems = rec.lots.map((l,idx)=>'<li>'+t('lot')+' '+(idx+1)+': '+fmt(l.qty,4)+' @ '+fmtMoney(l.trade.price, rec.currency)+' ('+esc(fmtDateTime(l.trade.tradeDate))+')</li>').join('');
+      acqHtml = '<details class="lots"><summary>'+fmtDate(dates[0])+' – '+fmtDate(dates[dates.length-1])+' ('+rec.lots.length+' '+t('lots')+')</summary><ul>'+lotItems+'</ul></details>';
     }
-    const inputValue = rec.hasPrice ? marketPrices[rec.key] : '';
+    const decimal = v => currentLang === 'cs' ? String(v).replace('.', ',') : String(v);
+    const inputValue = rec.hasPrice ? decimal(marketPrices[rec.key]) : '';
     h += '<tr data-key="' + esc(rec.key) + '"><td><strong>' + esc(rec.label) + '</strong></td>' +
       '<td><span class="type ' + (rec.kind==='B'?'t-buy':'t-short') + '">' + t(rec.kind==='B'?'typeLong':'typeShort') + '</span></td>' +
       '<td>' + acqHtml + '</td>' +
       '<td class="num">' + fmt(rec.totalQty, 4) + '</td>' +
       '<td class="num">' + fmtMoney(rec.avgEntryPrice, rec.currency) + '</td>' +
-      '<td class="num cell-cur-price"><input type="number" inputmode="decimal" class="price-input" data-key="' + esc(rec.key) + '" value="' + inputValue + '" placeholder="' + esc(String(Number(rec.avgEntryPrice.toFixed(4)))) + '" step="any" min="0" aria-label="' + esc(t('colCurPrice') + ' ' + rec.label) + '"> <span class="dim">' + currSign(rec.currency).trim() + '</span></td>' +
+      '<td class="num cell-cur-price"><input type="text" inputmode="decimal" autocomplete="off" class="price-input" data-key="' + esc(rec.key) + '" value="' + esc(inputValue) + '" placeholder="' + esc(decimal(Number(rec.avgEntryPrice.toFixed(4)))) + '" aria-label="' + esc(t('colCurPrice') + ' ' + rec.label) + '"> <span class="dim">' + currSign(rec.currency).trim() + '</span></td>' +
       '<td class="num">' + fmtMoney(rec.totalBookCostNative, rec.currency) + '</td>' +
       '<td class="num cell-cur-val">' + fmtMoney(rec.curValueNative, rec.currency) + '</td>' +
       '<td class="num cell-pnl ' + pnlClass(rec.pnlNative) + '">' + rowPnlHtml(rec) + '</td>' +
@@ -3181,11 +3293,13 @@ function renderDonutSvg(slices, total){
 }
 
 // Navigation & Tab Switching
-function tab(name){
+function tab(name, focus){
   document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
     const active = b.dataset.tab === name;
     b.classList.toggle('active', active);
-    b.setAttribute('aria-pressed', String(active));
+    b.setAttribute('aria-selected', String(active));
+    b.tabIndex = active ? 0 : -1;
+    if (active && focus) b.focus();
   });
   document.querySelectorAll('.panel').forEach(p=>{
     p.classList.toggle('active', p.id === 'panel-' + name);
@@ -3202,6 +3316,27 @@ function gotoYear(yr){
   tab('roky');
   const h = $('rok-' + yr);
   if (h) h.scrollIntoView({ behavior: 'smooth' });
+}
+
+function highlightTrade(id){
+  const trade = allTrades().find(tr => tr.id === id);
+  highlight.set = new Set([id]);
+  if (trade) trade.related.forEach(x=>highlight.set.add(+x));
+  applyRowHl();
+}
+
+function gotoTrade(id){
+  tab('roky');
+  highlightTrade(id);
+  const row = document.querySelector('#panel-roky tr[data-trade="'+id+'"]');
+  if (row){ row.scrollIntoView({behavior:'smooth', block:'center'}); row.focus({preventScroll:true}); }
+}
+
+function showIssues(){
+  const list = $('review-list');
+  if (!list) return;
+  list.open = true;
+  list.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function applyRowHl(){
@@ -3249,6 +3384,9 @@ document.addEventListener('click', e=>{
     renderPrintReport(state, selectedFilingYear);
     window.print(); return;
   }
+  const gotoTradeEl = target.closest('[data-goto-trade]');
+  if (gotoTradeEl){ gotoTrade(+gotoTradeEl.dataset.gotoTrade); return; }
+  if (target.closest('[data-show-issues]')){ showIssues(); return; }
   if (target.dataset.rm != null){
     const removed = loadedFiles[+target.dataset.rm];
     loadedFiles.splice(+target.dataset.rm, 1);
@@ -3289,7 +3427,8 @@ document.addEventListener('input', e=>{
   if (input){
     const key = input.dataset.key;
     const rawVal = input.value;
-    const val = parseFloat(rawVal);
+    const val = rawVal.trim() === '' ? NaN : parseNumber(rawVal);
+    input.setAttribute('aria-invalid', String(rawVal.trim() !== '' && !(val >= 0)));
     if (!isNaN(val) && val >= 0){
       marketPrices[key] = val;
     } else if (rawVal.trim() === ''){
@@ -3303,6 +3442,20 @@ document.addEventListener('input', e=>{
 
 document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
   b.addEventListener('click', ()=>tab(b.dataset.tab));
+});
+$('tabs').addEventListener('keydown', e=>{
+  const tabs = [...document.querySelectorAll('#tabs button[data-tab]')];
+  const i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const next = {ArrowRight:i+1, ArrowLeft:i-1, Home:0, End:tabs.length-1}[e.key];
+  if (next == null) return;
+  e.preventDefault();
+  tab(tabs[(next + tabs.length) % tabs.length].dataset.tab, true);
+});
+// Ledger rows are focusable; Enter or Space highlights the matched lots like a click.
+document.addEventListener('keydown', e=>{
+  const row = e.target.closest && e.target.closest('tr[data-trade]');
+  if (row && e.target === row && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); row.click(); }
 });
 
 // Drag and drop & Paste
