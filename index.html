@@ -7,8 +7,8 @@
 <meta name="description" content="Piggy – Private Czech § 10 calculation support for securities and cryptoassets with FIFO reconciliation, exemption tests, validation, and supporting exports for Finanční správa ČR.">
 <title>Piggy – Czech Securities &amp; Crypto Tax Reports</title>
 <link rel="icon" href="assets/icons/favicon-32x32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" sizes="180x180">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   /* Piggy industrial theme: bevelled panels, amber accent, monospace figures.
@@ -88,7 +88,7 @@
   header.header-collapsed { transform: translateY(-110%); }
   header .wrap { max-width: 1280px; margin: 0 auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 8px 12px; }
   .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .pig-logo { color: var(--heading); display: flex; }
+  .pig-logo { color: var(--accent); display: flex; padding: 4px; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e, inset 0 -1px 0 var(--line); }
   header h1 { font-size: 20px; letter-spacing: .06em; }
   header p { color: var(--muted); font-size: 12px; line-height: 1.2; }
   .steps { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -261,6 +261,11 @@
   nav.tabs button.active { background: var(--accent); color: #1b1a1a; box-shadow: none; border-top: 2px solid var(--accent-hi); border-bottom: 2px solid var(--accent-lo); }
   .panel { display: none; padding: 4px 12px 12px; }
   .panel.active { display: block; }
+  .panel-block { margin: 6px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .panel-block-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .panel-block-head h2.section { margin: 10px 0 0; }
+  .panel-block .time-test { padding: 4px 0; }
+  .panel-block .base-chart { padding: 12px 4px 8px; }
   h2.section { font-size: 16px; margin: 10px 0; }
   h3.group { font-size: 14px; color: var(--accent-hi); margin: 18px 0 6px; }
   details.lots summary { cursor: pointer; text-decoration: underline dotted; font-weight: 400; }
@@ -305,6 +310,7 @@
     header { padding-inline: 8px; }
     main { padding-inline: 8px; }
     header p { display: none; }
+    .pig-logo svg { width: 30px; height: 30px; }
     .header-badges .badge-privacy, .header-badges .badge-github span { display: none; }
     .filing-metrics, .openpos-kpi-row { grid-template-columns: minmax(0, 1fr); }
     .filing-metric strong { font-size: 20px; }
@@ -343,9 +349,9 @@
   <div class="wrap win">
     <div class="brand">
       <div class="pig-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 32 32" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 13c2-3 6-5 11-4l5-3v5l2 3h3v7h-4l-2 3v3h-4v-3h-7v3H8v-4c-3-2-4-5-3-8-2 0-3-1-3-3"/>
-          <circle cx="23" cy="15" r="1" fill="currentColor" stroke="none"/>
+          <circle cx="23" cy="15" r="1.2" fill="currentColor" stroke="none"/>
         </svg>
       </div>
       <div>
@@ -450,18 +456,8 @@
           <div class="win-head"><h2 id="guide-title" data-i18n="deadlinesTitle">Podání a lhůty</h2><div class="grip"></div></div>
           <div id="filing-guide"></div>
         </section>
-        <section class="win" id="year-comparison" aria-labelledby="chart-title">
-          <div class="win-head"><h2 id="chart-title" data-i18n="baseChartTitle">Základ daně podle roků</h2><div class="grip"></div></div>
-          <div class="deep base-chart" id="chart-container"></div>
-        </section>
       </div>
     </div>
-
-    <section class="win" aria-labelledby="tt-title">
-      <div class="win-head"><h2 id="tt-title" data-i18n="positionsTestTitle">Otevřené pozice a časový test</h2><div class="grip"></div><span class="num meta" id="tiles-cost"></span></div>
-      <div class="deep time-test" id="time-test"></div>
-      <p class="meta" data-i18n="positionsHint">Klikněte na ticker a zadejte aktuální cenu pro nerealizovaný zisk.</p>
-    </section>
 
     <section class="win" aria-labelledby="details-title">
       <div class="win-head"><h2 id="details-title" data-i18n="detailNav">Podrobnosti výpočtu</h2><div class="grip"></div></div>
@@ -473,6 +469,10 @@
       </nav>
       <div class="deep">
         <div class="panel active" id="panel-souhrn" role="tabpanel" aria-labelledby="tab-souhrn" tabindex="0">
+          <div class="panel-block" id="year-comparison" aria-labelledby="chart-title">
+            <div class="panel-block-head"><h2 class="section" id="chart-title" data-i18n="baseChartTitle">Základ daně podle roků</h2></div>
+            <div class="base-chart" id="chart-container"></div>
+          </div>
           <h2 class="section" data-i18n="secSouhrn">Souhrn – Zdanitelné příjmy a výdaje podle roků</h2>
           <div id="out-souhrn"></div>
         </div>
@@ -485,6 +485,11 @@
           <div id="out-akcie"></div>
         </div>
         <div class="panel" id="panel-pozice" role="tabpanel" aria-labelledby="tab-pozice" tabindex="0">
+          <div class="panel-block" aria-labelledby="tt-title">
+            <div class="panel-block-head"><h2 class="section" id="tt-title" data-i18n="positionsTestTitle">Otevřené pozice a časový test</h2><span class="num meta" id="tiles-cost"></span></div>
+            <div class="time-test" id="time-test"></div>
+            <p class="meta" data-i18n="positionsHint">Klikněte na ticker a zadejte aktuální cenu pro nerealizovaný zisk.</p>
+          </div>
           <h2 class="section" data-i18n="secPozice">Otevřené pozice a alokace portfolia</h2>
           <div id="out-pozice"></div>
         </div>
