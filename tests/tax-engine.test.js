@@ -179,29 +179,32 @@ test('example template is complete and demonstrates security time tests', () => 
   ok(Boolean(mixedAapl), 'template should demonstrate a mixed exempt/taxable FIFO sale');
 });
 
-test('example template covers a short-held taxable sale, the amount test, an in-year loss and open lots', () => {
+test('example template covers the amount test, crypto before 2025, in-year losses and open lots', () => {
   const template = fs.readFileSync(path.join(__dirname, '..', 'examples', 'piggy-template.csv'), 'utf8');
   const result = calculate(template);
-  const komb = result.groups.find(g => g.symbol === 'KOMB');
-  ok(komb && komb.year === 2019 && komb.taxInc === 123000 && komb.timeTestExemptC === 0, 'KOMB 2019 should be taxable');
+  ok(!result.groups.some(g => g.year < 2020), 'example should start in 2020');
   const ko = result.groups.find(g => g.symbol === 'KO');
   ok(ko && ko.year === 2022 && ko.amountTestExempt && ko.taxInc === 0, 'KO 2022 should be exempt by the CZK 100,000 amount test');
-  const pfe = result.groups.find(g => g.symbol === 'PFE');
-  ok(pfe && pfe.year === 2024 && pfe.taxInc < pfe.taxOut, 'PFE 2024 should be a taxable loss');
+  const eth2022 = result.groups.find(g => g.symbol === 'ETH' && g.year === 2022);
+  ok(eth2022 && eth2022.taxInc > 0, 'ETH sold in 2022 should be taxable crypto');
+  for (const [symbol, year] of [['INTC', 2023], ['PFE', 2024]]) {
+    const loss = result.groups.find(g => g.symbol === symbol && g.year === year);
+    ok(loss && loss.taxInc < loss.taxOut, symbol + ' ' + year + ' should be a taxable loss');
+  }
   const sec2024 = result.reportGroups.find(g => g.year === 2024 && g.kind === 'security');
-  ok(sec2024.taxBase > 0 && sec2024.expensesClaimed > pfe.taxOut, '2024 loss should be netted inside the year');
+  ok(sec2024.taxBase > 0, '2024 loss should be netted inside a profitable year');
   ok(!result.groups.some(g => g.symbol === 'SAP'), 'SAP should stay an open position');
   const btc = result.groups.find(g => g.symbol === 'BTC');
   ok(btc.pairs.every(p => p.buy.tradeDate.startsWith('2021')), 'FIFO should sell the 2021 BTC lot first and keep the 2024 lot open');
+  const aapl2020 = result.groups.find(g => g.symbol === 'AAPL' && g.year === 2020);
+  ok(aapl2020 && aapl2020.taxInc > 0, 'partial AAPL sale in 2020 should be taxable');
 });
-test('example chart includes six years with gains and an annual loss', () => {
+test('example chart shows a taxable base in every year from 2020 to 2025', () => {
   const template = fs.readFileSync(path.join(__dirname, '..', 'examples', 'piggy-template.csv'), 'utf8');
   const result = calculate(template);
   const years = result.years.filter(y => y.totals.incC > 0 || y.totals.outC > 0).map(y => y.year);
-  ok(JSON.stringify(years) === JSON.stringify([2019,2020,2021,2023,2024,2025]), 'expected six chronological chart years');
-  const loss = result.reportGroups.find(g => g.year === 2023 && g.kind === 'security');
-  ok(loss.expensesClaimed > loss.income && loss.taxBase === 0, 'loss year should show expenses above income and zero tax base');
-  for (const year of [2019,2020,2021,2024]) ok(result.reportGroups.some(g => g.year === year && g.taxBase > 0), 'missing profitable year '+year);
+  ok(JSON.stringify(years) === JSON.stringify([2020,2021,2022,2023,2024,2025]), 'expected six chronological chart years');
+  for (const year of years) ok(result.reportGroups.some(g => g.year === year && g.taxBase > 0), 'missing profitable year '+year);
 });
 
 let passed = 0;

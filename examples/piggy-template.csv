@@ -1,26 +1,32 @@
 Datum obchodu;Směr;Symbol;Cena;Počet;Měna;Typ aktiva;Objem;Poplatky;Vyloučení z osvobození;Obchodní majetek;ID transakce;Zdroj;Peněženka;Protihodnota;Zdroj ocenění;Poznámka
-15.3.2018 15:30;Nákup;KOMB;750,00;150;CZK;Akcie;-112 500,00;150,00;;Ne;DEMO-2018-KOMB-B;Fio e-Broker;;;;Nákup akcií KOMB
-15.1.2019 10:00;Prodej;KOMB;820,00;150;CZK;Akcie;123 000,00;150,00;;Ne;DEMO-2019-KOMB-S;Fio e-Broker;;;;Prodej po 10 měsících, příjem nad 100 000 Kč - zdanitelné
-6.1.2020 15:30;Nákup;IBM;120,00;50;USD;Akcie;-6 000,00;2,00;;Ne;DEMO-2020-IBM-B;Interactive Brokers;;;;Fiktivní krátkodobá investice
-10.3.2020 15:30;Nákup;AAPL;100,00;20;USD;Akcie;-2 000,00;2,00;;Ne;IBKR-2020-001;Interactive Brokers;;;;Nákup lotu později splňujícího časový test
-10.11.2020 15:30;Prodej;IBM;130,00;50;USD;Akcie;6 500,00;2,00;;Ne;DEMO-2020-IBM-S;Interactive Brokers;;;;Ziskový rok 2020 - prodej před časovým testem
-11.1.2021 15:30;Nákup;AMD;80,00;70;USD;Akcie;-5 600,00;2,00;;Ne;DEMO-2021-AMD-B;Interactive Brokers;;;;Fiktivní krátkodobá investice
+4.2.2020 15:30;Nákup;DIS;140,00;20;USD;Akcie;-2 800,00;2,00;;Ne;IBKR-2020-004;Interactive Brokers;;;;První nákup na novém účtu
+23.3.2020 15:30;Nákup;AAPL;62,00;40;USD;Akcie;-2 480,00;2,00;;Ne;IBKR-2020-019;Interactive Brokers;;;;Nákup během propadu trhu, ceny upravené o split
+10.8.2020 18:00;Nákup;ETH;390,00;0,40;USD;Kryptoaktivum;-156,00;1,00;;Ne;KRAKEN-2020-ETH-01;Kraken;Kraken custody;USD;Kraken spot;První kryptoaktivum
+21.9.2020 15:30;Nákup;AMD;80,00;50;USD;Akcie;-4 000,00;2,00;;Ne;IBKR-2020-063;Interactive Brokers;;;;Růstová pozice
+16.11.2020 15:30;Prodej;DIS;145,00;20;USD;Akcie;2 900,00;2,00;;Ne;IBKR-2020-081;Interactive Brokers;;;;Uzavření pozice s malým ziskem
+14.12.2020 15:30;Prodej;AAPL;128,00;20;USD;Akcie;2 560,00;2,00;;Ne;IBKR-2020-090;Interactive Brokers;;;;Částečný výběr zisku, 20 ks zůstává
 15.6.2021 10:00;Nákup;VWCE;90,00;15;EUR;ETF;-1 350,00;1,50;;Ne;DEGIRO-2021-014;Degiro;;;;Dlouhodobá investice do ETF
 20.7.2021 18:15;Nákup;BTC;40000,00;0,02;USD;Kryptoaktivum;-800,00;4,00;;Ne;KRAKEN-2021-BTC-01;Kraken;Kraken custody;USD;Kraken spot;BTC lot později splňující časový test
-15.11.2021 15:30;Prodej;AMD;110,00;70;USD;Akcie;7 700,00;2,00;;Ne;DEMO-2021-AMD-S;Interactive Brokers;;;;Ziskový rok 2021 - prodej před časovým testem
-10.1.2022 15:30;Nákup;KO;60,00;50;USD;Akcie;-3 000,00;2,00;;Ne;DEMO-2022-KO-B;Interactive Brokers;;;;Fiktivní krátkodobá investice
+15.11.2021 15:30;Prodej;AMD;130,00;50;USD;Akcie;6 500,00;2,00;;Ne;IBKR-2021-112;Interactive Brokers;;;;Prodej AMD po 14 měsících - zdanitelné
+10.1.2022 15:30;Nákup;KO;60,00;50;USD;Akcie;-3 000,00;2,00;;Ne;IBKR-2022-002;Interactive Brokers;;;;Defenzivní pozice
+24.1.2022 18:00;Prodej;ETH;3300,00;0,40;USD;Kryptoaktivum;1 320,00;1,50;;Ne;KRAKEN-2022-ETH-03;Kraken;Kraken custody;USD;Kraken execution;Prodej ETH z roku 2020 - kryptoaktiva před 2025 zdanitelná
 12.4.2022 11:20;Nákup;CEZ;800,00;50;CZK;Akcie;-40 000,00;40,00;;Ne;FIO-2022-088;Fio e-Broker;;;;Česká akcie držená déle než tři roky
-15.9.2022 15:30;Prodej;KO;62,00;50;USD;Akcie;3 100,00;2,00;;Ne;DEMO-2022-KO-S;Interactive Brokers;;;;Jediný prodej roku 2022 - hrubé příjmy pod 100 000 Kč
-9.1.2023 15:30;Nákup;INTC;40,00;200;USD;Akcie;-8 000,00;2,00;;Ne;DEMO-2023-INTC-B;Interactive Brokers;;;;Fiktivní krátkodobá investice
-16.10.2023 15:30;Prodej;INTC;30,00;200;USD;Akcie;6 000,00;2,00;;Ne;DEMO-2023-INTC-S;Interactive Brokers;;;;Ztrátový rok 2023 - roční základ daně je nula
-8.1.2024 15:30;Nákup;NVDA;40,00;80;USD;Akcie;-3 200,00;2,00;;Ne;DEMO-2024-NVDA-B;Interactive Brokers;;;;Fiktivní ceny a počty ve stejné splitově upravené bázi
+15.9.2022 15:30;Prodej;KO;62,00;50;USD;Akcie;3 100,00;2,00;;Ne;IBKR-2022-071;Interactive Brokers;;;;Jediný prodej akcií v roce 2022 - hrubé příjmy pod 100 000 Kč
+13.10.2022 15:30;Nákup;NVDA;12,00;100;USD;Akcie;-1 200,00;2,00;;Ne;IBKR-2022-084;Interactive Brokers;;;;Nákup na dně medvědího trhu, ceny upravené o split
+9.1.2023 15:30;Nákup;INTC;28,00;100;USD;Akcie;-2 800,00;2,00;;Ne;IBKR-2023-003;Interactive Brokers;;;;Spekulativní pozice
+15.3.2023 15:30;Nákup;AMZN;95,00;10;USD;Akcie;-950,00;2,00;;Ne;IBKR-2023-027;Interactive Brokers;;;;Růstová pozice
+18.7.2023 15:30;Prodej;NVDA;45,00;80;USD;Akcie;3 600,00;2,00;;Ne;IBKR-2023-066;Interactive Brokers;;;;Částečný výběr zisku, 20 ks zůstává
+16.10.2023 15:30;Prodej;INTC;26,00;100;USD;Akcie;2 600,00;2,00;;Ne;IBKR-2023-091;Interactive Brokers;;;;Ztrátový prodej snižuje základ roku 2023
 12.1.2024 10:00;Nákup;SAP;150,00;10;EUR;Akcie;-1 500,00;2,00;;Ne;DEGIRO-2024-003;Degiro;;;;Otevřená pozice těsně před splněním časového testu
-1.2.2024 15:30;Nákup;PFE;30,00;100;USD;Akcie;-3 000,00;2,00;;Ne;DEMO-2024-PFE-B;Interactive Brokers;;;;Fiktivní krátkodobá investice
+1.2.2024 15:30;Nákup;PFE;30,00;100;USD;Akcie;-3 000,00;2,00;;Ne;IBKR-2024-009;Interactive Brokers;;;;Defenzivní pozice
 3.3.2024 12:00;Nákup;BTC;60000,00;0,01;USD;Kryptoaktivum;-600,00;3,00;;Ne;KRAKEN-2024-BTC-02;Kraken;Kraken custody;USD;Kraken spot;Druhý BTC lot, časový test běží
+22.4.2024 15:30;Nákup;TSLA;170,00;10;USD;Akcie;-1 700,00;2,00;;Ne;IBKR-2024-038;Interactive Brokers;;;;Růstová pozice
+9.7.2024 15:30;Prodej;AMZN;190,00;10;USD;Akcie;1 900,00;2,00;;Ne;IBKR-2024-061;Interactive Brokers;;;;Prodej před splněním časového testu
 5.8.2024 15:45;Nákup;AAPL;180,00;10;USD;Akcie;-1 800,00;2,00;;Ne;IBKR-2024-117;Interactive Brokers;;;;Druhý AAPL lot bez splněného časového testu
-14.10.2024 15:30;Prodej;NVDA;120,00;80;USD;Akcie;9 600,00;2,00;;Ne;DEMO-2024-NVDA-S;Interactive Brokers;;;;Ziskový rok 2024 - prodej před časovým testem
-1.11.2024 15:30;Prodej;PFE;26,00;100;USD;Akcie;2 600,00;2,00;;Ne;DEMO-2024-PFE-S;Interactive Brokers;;;;Ztrátový prodej snižuje základ roku 2024
+14.10.2024 15:30;Prodej;NVDA;130,00;20;USD;Akcie;2 600,00;2,00;;Ne;IBKR-2024-089;Interactive Brokers;;;;Prodej zbytku NVDA po dvou letech - zdanitelné
+1.11.2024 15:30;Prodej;PFE;26,00;100;USD;Akcie;2 600,00;2,00;;Ne;IBKR-2024-095;Interactive Brokers;;;;Ztrátový prodej snižuje základ roku 2024
 18.11.2024 16:10;Nákup;MSFT;400,00;8;USD;Akcie;-3 200,00;2,00;;Ne;IBKR-2024-204;Interactive Brokers;;;;Krátkodobější akciová pozice
+16.1.2025 15:30;Prodej;TSLA;450,00;10;USD;Akcie;4 500,00;2,00;;Ne;IBKR-2025-006;Interactive Brokers;;;;Prodej TSLA před splněním časového testu
 20.2.2025 13:30;Prodej;BTC;100000,00;0,01;USD;Kryptoaktivum;1 000,00;5,00;;Ne;KRAKEN-2025-BTC-07;Kraken;Kraken custody;USD;Kraken execution;Částečný prodej BTC po více než třech letech
 16.3.2025 12:00;Nákup;ETH;2500,00;0,50;USD;Kryptoaktivum;-1 250,00;3,00;;Ne;KRAKEN-2025-ETH-02;Kraken;Kraken custody;USD;Kraken spot;Běžný nákup kryptoaktiva
 20.3.2025 16:00;Prodej;AAPL;210,00;25;USD;Akcie;5 250,00;3,00;;Ne;IBKR-2025-031;Interactive Brokers;;;;FIFO prodej: 20 ks časový test, 5 ks zdanitelných

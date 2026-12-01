@@ -130,10 +130,10 @@ The downloadable template includes:
 - partial sales that leave open positions;
 - an ordinary crypto acquisition and a disposal after more than three years;
 - an EMT stablecoin purchase and disposal;
-- a DEX swap represented by matching stablecoin-sale and crypto-purchase rows.
-- a 2018 purchase sold after ten months for over CZK 100,000, fully taxable in 2019;
+- a DEX swap represented by matching stablecoin-sale and crypto-purchase rows;
+- a crypto sale in 2022, taxable because crypto exemptions start only in 2025;
 - a year whose only securities sale stays under the CZK 100,000 amount test;
-- a losing sale netted against a profitable one in the same year;
+- losing sales netted against profitable ones in the same year (2023 and 2024);
 - open lots that are a few months short of the three-year test.
 
 All names, identifiers, wallet labels, prices, and quantities in the template are fictional examples. Replace every row with records from your own statements before relying on the result.
@@ -189,7 +189,7 @@ Piggy is a calculation helper, not tax-filing software or certified legal advice
 
 ## Example portfolio
 
-The downloadable and built-in templates contain the same 32 fictional transactions. Taxable sales in 2019, 2020, 2021, 2023, 2024 and 2025 include profitable years and a loss-making 2023; 2024 also nets a losing sale against a profitable one. A fully exempt sale shows the CZK 100,000 amount test (2022). The example retains long-held securities, a mixed FIFO sale, open lots close to the three-year mark, crypto and a stablecoin DEX swap. Prices are illustrative, not historical market quotations. No 2026 trades are included, avoiding provisional exchange-rate warnings.
+The downloadable and built-in templates contain the same 38 fictional transactions. They follow one investor from a first purchase in February 2020 to the end of 2025, with a taxable base in every year: steady gains in 2020 and 2021, a smaller 2022 that comes only from crypto, and higher years from 2023 to 2025. The only securities sale in 2022 shows the CZK 100,000 amount test. The example also includes long-held securities, a mixed FIFO sale, open lots close to the three-year mark, crypto and a stablecoin DEX swap. Prices are illustrative, not historical market quotations. No 2026 trades are included, avoiding provisional exchange-rate warnings.
 
 ## Calculation and import checks
 
