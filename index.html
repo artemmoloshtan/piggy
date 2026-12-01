@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f6f4ef">
+<meta name="theme-color" content="#1b1a1a">
 <meta name="description" content="Piggy – Private Czech § 10 calculation support for securities and cryptoassets with FIFO reconciliation, exemption tests, validation, and supporting exports for Finanční správa ČR.">
 <title>Piggy – Czech Securities &amp; Crypto Tax Reports</title>
 <link rel="icon" href="assets/icons/favicon-32x32.png" sizes="32x32" type="image/png">
@@ -11,1150 +11,369 @@
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
+  /* Piggy industrial theme: bevelled panels, amber accent, monospace figures.
+     No external fonts: Titillium Web and IBM Plex Mono are used only when installed. */
   :root {
-    --bg-canvas: #f6f4ef;
-    --bg-surface: #fff;
-    --bg-subtle: #efece6;
-    --border: #e2ddd5;
-    --ink: #181715;
-    --ink-sub: #57534e;
-    --muted: #6b645a;
-    --rose: #d4655f;
-    --focus: #a8403b;
-    --blue: #1d4ed8;
-    --blue-bg: #eaf1ff;
-    --green: #15803d;
-    --green-bg: #edf7f0;
-    --green-border: #b8d9bf;
-    --red: #b91c1c;
-    --red-bg: #fef2f2;
-    --red-border: #edc4c4;
-    --gold: #92400e;
-    --gold-dark: #78350f;
-    --gold-surface: #fef3c7;
-    --purple: #6941a5;
-    --purple-bg: #f8f3fc;
-    --teal: #0f766e;
-    --teal-bg: #f0fdfa;
-    --bg-mesh: var(--bg-canvas);
-    --glass-card: var(--bg-surface);
-    --glass-card-hover: var(--bg-surface);
-    --glass-border: var(--border);
-    --glass-border-subtle: var(--border);
-    --glass-shadow: 0 2px 4px rgb(24 23 21 / 3%);
-    --glass-shadow-lg: var(--glass-shadow);
-
-    --radius-sm: 10px;
-    --radius-md: 16px;
-    --radius-lg: 22px;
-    --radius-pill: 9999px;
+    --bg: #1b1a1a;
+    --win: #313031;
+    --win-hi: #4d4b4c;
+    --win-lo: #121111;
+    --deep: #242324;
+    --line: #3a3839;
+    --ink: #e6e2dc;
+    --ink-strong: #f2eee8;
+    --muted: #a9a39a;
+    --heading: #ffe6c0;
+    --accent: #ff9f1c;
+    --accent-hi: #ffd08a;
+    --accent-lo: #8c4f00;
+    --green: #9be39f;
+    --green-btn: #5eb663;
+    --green-bg: #1e3a22;
+    --yellow: #f2c94c;
+    --yellow-bg: #4a3a1a;
+    --red: #ff8a80;
+    --red-btn: #e5534b;
+    --red-bg: #4a2220;
+    --blue: #8cc4ff;
+    --focus: #ffd08a;
+    --sans: "Titillium Web", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    color-scheme: dark;
+    --ink-sub: var(--muted);
+    --glass-border-subtle: var(--line);
+    --text-muted: var(--muted);
   }
-
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body {
-    margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    color: var(--ink);
-    background: var(--bg-mesh);
-    min-height: 100vh;
-    line-height: 1.5;
-    -webkit-font-smoothing: antialiased;
-  }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent-hi); text-underline-offset: 3px; }
+  a:hover { color: #fff3dc; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  code { font-family: var(--mono); font-size: .9em; color: var(--accent-hi); }
+  h1, h2, h3 { color: var(--heading); margin: 0; font-weight: 700; letter-spacing: .01em; }
+  p { margin: 0; }
+  .num, td.num, th.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-  /* Header with Liquid Glass Blur */
-  header {
-    background: rgba(255, 245, 204, 0.72);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border-bottom: 1px solid var(--glass-border);
-    padding: max(8px, env(safe-area-inset-top, 8px)) 20px 8px;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
-  }
-  header.header-collapsed {
-    transform: translateY(-100%);
-    box-shadow: none;
-  }
-  header .wrap {
-    max-width: 1220px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .pig-logo {
-    width: 34px;
-    height: 34px;
-    flex-shrink: 0;
-    filter: drop-shadow(0 2px 6px rgba(217, 119, 6, 0.25));
-    user-select: none;
-    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .pig-logo img {
-    width: 100%;
-    height: 100%;
-    border-radius: 8px;
-    object-fit: cover;
-  }
-  .pig-logo:hover {
-    transform: scale(1.08) rotate(-3deg);
-  }
-  header h1 {
-    margin: 0;
-    font-size: 19px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #261d05;
-    line-height: 1.15;
-  }
-  header p {
-    margin: 1px 0 0;
-    color: #6d581a;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.2;
-  }
-  .header-badges {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    font-size: 11.5px;
-    font-weight: 600;
-    text-decoration: none;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    cursor: pointer;
-    border: 1px solid transparent;
-  }
-  .badge-privacy {
-    background: rgba(255, 255, 255, 0.75);
-    color: #5d460d;
-    border-color: rgba(255, 255, 255, 0.9);
-    box-shadow: 0 1px 4px rgba(0,0,0,0.02);
-  }
-  .badge-lang {
-    background: rgba(255, 255, 255, 0.85);
-    color: #3b2d07;
-    border-color: rgba(217, 119, 6, 0.35);
-    box-shadow: 0 1px 4px rgba(217, 119, 6, 0.08);
-    font-family: inherit;
-  }
-  .badge-lang:hover {
-    background: #ffffff;
-    border-color: var(--gold-dark);
-    transform: translateY(-1px);
-  }
-  .badge-github {
-    background: #18181b;
-    color: #fafafa;
-    border-color: #27272a;
-  }
-  .badge-github:hover {
-    background: #27272a;
-    transform: translateY(-1px);
-  }
-  .badge-github svg {
-    fill: currentColor;
-    width: 13px;
-    height: 13px;
-  }
+  /* Building blocks */
+  .win { background: var(--win); border-top: 2px solid var(--win-hi); border-left: 2px solid #403e3f; border-right: 2px solid #1a1919; border-bottom: 2px solid var(--win-lo); box-shadow: 0 6px 18px rgba(0,0,0,.45); padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .deep { background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e, inset 0 -1px 0 var(--line); }
+  .win-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .win-head h1 { font-size: 19px; }
+  .win-head h2 { font-size: 17px; }
+  .grip { flex: 1 1 auto; height: 10px; min-width: 24px; background: repeating-linear-gradient(0deg, #1f1e1e 0 2px, #3e3c3d 2px 4px); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: stretch; }
+  .row.row-top { align-items: flex-start; }
+  .win-head .meta, .win-head .link-btn { white-space: nowrap; font-size: 13px; }
+  .look { white-space: nowrap; }
+  .col-main { flex: 999 1 620px; min-width: 0; }
+  .col-side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .col-stack { display: flex; flex-direction: column; gap: 12px; }
+  .meta, .info, .import-help { color: var(--muted); font-size: 14px; }
 
-  /* Main Container */
-  main {
-    max-width: 1220px;
-    margin: 0 auto;
-    padding: 14px 16px 36px;
-  }
+  /* Buttons */
+  .btn { font: inherit; font-weight: 700; font-size: 14px; padding: 5px 14px; min-height: 36px; cursor: pointer; background: #8e8e8e; color: #121111; border-top: 2px solid #c4c4c4; border-left: 2px solid #b0b0b0; border-right: 2px solid #5e5e5e; border-bottom: 2px solid #474747; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+  .btn:hover { background: #a3a3a3; }
+  .btn:active { border-top-color: #474747; border-left-color: #5e5e5e; border-right-color: #c4c4c4; border-bottom-color: #c4c4c4; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--green-btn); color: #0e1a0f; border-top-color: var(--green); border-left-color: #86d18a; border-right-color: #2f6b32; border-bottom-color: #234f25; }
+  .btn-primary:hover { background: #6fc674; }
+  .btn-accent { background: var(--accent); border-top-color: var(--accent-hi); border-left-color: #ffbf66; border-right-color: var(--accent-lo); border-bottom-color: #6b3c00; }
+  .btn-clear { background: var(--red-btn); color: #1b0a09; border-top-color: #ff9a93; border-left-color: #f07a73; border-right-color: #8a2a25; border-bottom-color: #6b1f1b; }
+  .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-hi); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .link-btn.link-danger { color: var(--red); }
 
-  /* Liquid Glass Card Containers */
-  .glass-card {
-    background: var(--glass-card);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-lg);
-    padding: 16px;
-    box-shadow: var(--glass-shadow);
-    margin-bottom: 16px;
-    transition: box-shadow 0.2s ease, border-color 0.2s ease;
-  }
-  .glass-card:hover {
-    box-shadow: var(--glass-shadow-lg);
-  }
+  /* Header */
+  header { position: sticky; top: 0; z-index: 50; padding: max(8px, env(safe-area-inset-top)) 16px 0; background: var(--bg); transition: transform .25s ease; }
+  header.header-collapsed { transform: translateY(-110%); }
+  header .wrap { max-width: 1280px; margin: 0 auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px 16px; padding: 8px 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .pig-logo { color: var(--heading); display: flex; }
+  header h1 { font-size: 20px; letter-spacing: .06em; }
+  header p { color: var(--muted); font-size: 12px; line-height: 1.2; }
+  .steps { display: flex; gap: 4px; flex-wrap: wrap; }
+  .step { padding: 5px 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .step.done { color: var(--green); }
+  .step.blocked { color: var(--red); }
+  .step[aria-current="step"] { background: var(--accent); color: #1b1a1a; box-shadow: none; border-top: 2px solid var(--accent-hi); border-bottom: 2px solid var(--accent-lo); }
+  .header-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; color: var(--ink); text-decoration: none; background: var(--deep); border: 0; box-shadow: inset 0 1px 2px #0f0e0e; }
+  .badge svg { width: 14px; height: 14px; fill: currentColor; }
+  .badge-lang { cursor: pointer; background: #8e8e8e; color: #121111; box-shadow: none; border-top: 2px solid #c4c4c4; border-bottom: 2px solid #474747; }
+  .badge-privacy { color: var(--muted); }
 
-  /* Dual Input Containers: Dropzone + Clipboard Panel */
-  .input-grid {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-  .dropzone {
-    border: 2px dashed rgba(200, 192, 175, 0.85);
-    background: rgba(255, 255, 255, 0.55);
-    border-radius: var(--radius-md);
-    padding: 16px 14px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-  .dropzone:hover, .dropzone.drag {
-    background: rgba(255, 247, 214, 0.85);
-    border-color: var(--gold-dark);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.08);
-  }
-  .dropzone-icon {
-    font-size: 26px;
-    margin-bottom: 4px;
-  }
-  .dropzone .big {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .dropzone .small {
-    font-size: 12px;
-    color: var(--ink-sub);
-    margin-top: 3px;
-  }
+  main { max-width: 1280px; margin: 0 auto; padding: 12px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
 
-  /* Dedicated Clipboard Paste Zone - matches Dropzone style */
-  .paste-zone {
-    border: 2px dashed rgba(200, 192, 175, 0.85);
-    background: rgba(255, 255, 255, 0.55);
-    border-radius: var(--radius-md);
-    padding: 16px 14px;
-    text-align: center;
-    cursor: pointer;
-    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-  .paste-zone:hover {
-    background: rgba(255, 247, 214, 0.85);
-    border-color: var(--gold-dark);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(217, 119, 6, 0.08);
-  }
-  .paste-icon {
-    font-size: 26px;
-    margin-bottom: 6px;
-  }
-  .paste-zone .big {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-  }
-  .paste-zone .small {
-    font-size: 12.5px;
-    color: var(--ink-sub);
-    margin-top: 4px;
-  }
+  /* Status strip */
+  .status-strip { display: flex; gap: 6px 20px; flex-wrap: wrap; padding: 5px 12px; font-family: var(--mono); font-size: 13px; color: var(--muted); text-transform: uppercase; }
+  .status-strip strong { color: var(--ink-strong); font-weight: 500; }
+  .status-strip .s-accent { color: var(--accent); }
+  .status-strip .s-ok { color: var(--green); }
+  .status-strip .s-warn { color: var(--yellow); }
+  .status-strip .s-err { color: var(--red); }
+  .status-strip .s-end { margin-left: auto; }
 
-  /* Well-Defined Loaded Files Staging Area */
-  .loaded-files-box {
-    margin: 16px 0 6px;
-    padding: 14px 18px;
-    background: rgba(255, 255, 255, 0.88);
-    border: 1.5px solid rgba(220, 214, 200, 0.8);
-    border-radius: var(--radius-md);
-    box-shadow: 0 4px 16px rgba(45, 38, 20, 0.04);
-  }
-  .loaded-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 10px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid rgba(230, 224, 210, 0.7);
-  }
-  .loaded-title {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--ink);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .loaded-title .badge-count {
-    background: #fef3c7;
-    color: #92400e;
-    font-size: 11.5px;
-    padding: 2px 8px;
-    border-radius: var(--radius-pill);
-    font-weight: 700;
-  }
-  #loaded-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .file-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: #ffffff;
-    border: 1px solid var(--glass-border-subtle);
-    border-radius: var(--radius-pill);
-    padding: 5px 14px;
-    font-size: 12.5px;
-    font-weight: 600;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-  }
-  .file-chip button {
-    background: rgba(239, 68, 68, 0.1);
-    color: #dc2626;
-    border: none;
-    cursor: pointer;
-    font-size: 13px;
-    border-radius: 50%;
-    width: 20px;
-    height: 20px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    line-height: 1;
-    transition: background 0.15s, color 0.15s;
-  }
-  .file-chip button:hover {
-    background: #dc2626;
-    color: #ffffff;
-  }
+  /* Import */
+  .import-heading { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .import-heading > div:first-child { flex: 1 1 260px; }
+  .import-heading h2 { font-size: 17px; }
+  .import-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .import-card.drag { outline: 2px dashed var(--accent); outline-offset: -6px; }
+  details > summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+  .import-options .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .loaded-files-box { padding: 8px 12px; }
+  .loaded-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .loaded-title { display: flex; align-items: center; gap: 8px; font-weight: 700; color: var(--heading); }
+  .badge-count { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .dataset { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 7px 0; }
+  .dataset strong { overflow-wrap: anywhere; color: var(--ink-strong); }
+  .dataset .meta { font-family: var(--mono); font-size: 12.5px; }
+  .dataset-remove.btn { min-height: 30px; padding: 0 9px; }
+  .err, .warn { padding: 8px 12px; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e; }
+  .err { color: var(--red); }
+  .warn { color: var(--yellow); font-size: 14px; }
 
-  /* Material You Pill Action Buttons */
-  .toolbar {
-    margin-top: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-  }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 9px 18px;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--glass-border-subtle);
-    background: rgba(255, 255, 255, 0.85);
-    color: var(--ink);
-    cursor: pointer;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    touch-action: manipulation;
-    user-select: none;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    box-shadow: 0 2px 5px rgba(0,0,0,0.03);
-  }
-  .btn:hover {
-    background: #ffffff;
-    border-color: #c4bcb0;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
-  }
-  @media (hover: none) {
-    .btn:hover { transform: none; box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
-  }
-  .btn:active {
-    transform: scale(0.98);
-  }
-  .btn.primary {
-    background: linear-gradient(180deg, #ffdf70 0%, #ffd043 100%);
-    border-color: #d4a317;
-    color: #2b1f02;
-    box-shadow: 0 2px 8px rgba(217, 119, 6, 0.2);
-  }
-  .btn.primary:hover {
-    background: linear-gradient(180deg, #ffe48a 0%, #ffd659 100%);
-  }
-  .btn-demo {
-    background: #ecfdf5;
-    border-color: #6ee7b7;
-    color: #065f46;
-  }
-  .btn-demo:hover {
-    background: #d1fae5;
-  }
-  .btn-clear {
-    color: #991b1b;
-    border-color: #fca5a5;
-    background: #ffffff;
-  }
-  .btn-clear:hover {
-    background: #fee2e2;
-  }
-    border: none;
-    cursor: pointer;
-    font-size: 14px;
-    color: #8c826e;
-    padding: 0;
-    line-height: 1;
-  }
-  .file-chip button:hover {
-    color: var(--red);
-  }
-
-  /* Alerts */
-  .err {
-    background: var(--red-bg);
-    border: 1px solid var(--red-border);
-    color: var(--red);
-    padding: 12px 18px;
-    border-radius: var(--radius-md);
-    margin-top: 14px;
-    font-size: 13.5px;
-    font-weight: 500;
-  }
-  .warn {
-    background: #fffbeb;
-    border: 1px solid #fde68a;
-    color: #92400e;
-    padding: 12px 18px;
-    border-radius: var(--radius-md);
-    margin-top: 14px;
-    font-size: 13.5px;
-  }
-  .info {
-    color: var(--ink-sub);
-    font-size: 13px;
-  }
-
-  /* Elevated Performance Chart Card */
-  .chart-card {
-    background: var(--glass-card);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-lg);
-    padding: 22px;
-    box-shadow: var(--glass-shadow);
-    margin-bottom: 24px;
-  }
-  .chart-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 18px;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .chart-title {
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .chart-legend {
-    display: flex;
-    gap: 16px;
-    font-size: 12px;
-    font-weight: 600;
-    flex-wrap: wrap;
-  }
-  .legend-item {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .legend-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-  }
-  .dot-inc { background: #10b981; }
-  .dot-out { background: #ef4444; }
-  .dot-net { background: #f59e0b; }
-
-  /* Material You Pill Navigation Tabs */
-  nav.tabs {
-    margin: 22px 0 0;
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
-    padding: 6px 4px 10px;
-    border-bottom: 1px solid var(--glass-border-subtle);
-  }
-  nav.tabs button {
-    padding: 9px 18px;
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-    background: rgba(255, 255, 255, 0.6);
-    border: 1px solid var(--glass-border-subtle);
-    border-radius: var(--radius-pill);
-    color: var(--ink-sub);
-    white-space: nowrap;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-  }
-  nav.tabs button:hover {
-    color: var(--ink);
-    background: rgba(255, 255, 255, 0.95);
-    transform: translateY(-1px);
-  }
-  nav.tabs button.active {
-    background: #1e1e1e;
-    color: #ffffff;
-    border-color: #1e1e1e;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-  }
-  .tabs-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-    padding-bottom: 2px;
-  }
-  .table-scroll {
-    max-width: 100%;
-    overflow-x: auto;
-    border-radius: 10px;
-    overscroll-behavior-inline: contain;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(137, 113, 66, .55) rgba(137, 113, 66, .12);
-  }
-  .table-scroll.has-overflow { outline: 1px solid rgba(145,125,88,.12); outline-offset: -1px; }
-  .table-scroll-hint { display:none; margin:4px 0 10px; color:var(--ink-sub); font-size:11px; line-height:1.4; text-align:right; }
-  .table-scroll-hint.visible { display:block; }
-  .table-scroll-hint::after { content:'  →'; color:#9a6b16; font-weight:800; }
-  .report-status { margin: 14px 0; padding: 14px 16px; border-radius: 12px; border: 1px solid; }
-  .report-status.ready { background:#ecfdf5; border-color:#86efac; color:#166534; }
-  .report-status.blocked { background:#fff7ed; border-color:#fdba74; color:#9a3412; }
-  .report-status h3 { margin:0 0 5px; font-size:15px; }
-  .report-status p { margin:0; font-size:13px; }
-  .report-actions { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 18px; }
-  .print-only { display:none; }
-
-  /* Panels */
-  .panel {
-    background: var(--glass-card);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-lg);
-    padding: 24px;
-    display: none;
-    overflow-x: visible;
-    box-shadow: var(--glass-shadow);
-    margin-top: 14px;
-  }
-  .panel.active {
-    display: block;
-  }
-  h2.section {
-    margin: 0 0 16px;
-    font-size: 18px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-  h3.group {
-    margin: 24px 0 10px;
-    font-size: 14.5px;
-    font-weight: 700;
-    border-bottom: 1px solid var(--glass-border-subtle);
-    padding-bottom: 6px;
-    color: var(--ink-sub);
-  }
+  /* Filing */
+  .filing-header { display: flex; align-items: center; gap: 12px; }
+  .year-field { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
+  .year-field select, .price-input { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--heading); background: var(--deep); border: 0; box-shadow: inset 0 2px 3px #0f0e0e; padding: 4px 8px; }
+  .report-status { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e; }
+  .report-status::before { content: ""; flex: 0 0 auto; width: 11px; height: 11px; border-radius: 6px; background: var(--green-btn); box-shadow: 0 0 8px var(--green-btn); }
+  .report-status.draft::before { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .report-status.blocked::before { background: var(--red-btn); box-shadow: 0 0 8px var(--red-btn); }
+  .report-status strong { color: var(--green); }
+  .report-status.draft strong { color: var(--yellow); }
+  .report-status.blocked strong { color: var(--red); }
+  .report-status p { margin: 0; }
+  .filing-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .filing-metric { position: relative; padding: 10px 12px; display: flex; flex-direction: column; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e, inset 0 -1px 0 var(--line); }
+  .filing-metric span { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .filing-metric small { position: absolute; top: 10px; right: 12px; font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .filing-metric strong { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 24px; font-weight: 600; color: var(--ink-strong); }
+  .filing-metric.filing-base { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .filing-metric.filing-base span { color: var(--accent-hi); }
+  .filing-metric.filing-base strong { color: var(--accent); }
+  .filing-breakdown { margin-top: 12px; padding: 4px 12px; }
+  .report-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #print-status { flex: 1 1 100%; text-align: right; color: var(--muted); font-size: 14px; }
+  .export-menu { position: relative; }
+  .export-menu > summary { list-style: none; }
+  .export-menu > summary::-webkit-details-marker { display: none; }
+  .export-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 230px; background: var(--win); border: 2px solid var(--win-lo); box-shadow: 0 8px 20px rgba(0,0,0,.6); }
+  .export-list .btn { justify-content: flex-start; }
 
   /* Tables */
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    font-size: 13px;
-    min-width: 680px;
-    background: rgba(255, 255, 255, 0.6);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-  th {
-    background: rgba(247, 245, 238, 0.9);
-    border: 1px solid var(--glass-border-subtle);
-    padding: 8px 12px;
-    text-align: left;
-    white-space: nowrap;
-    font-weight: 700;
-    color: #443e32;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-  }
-  td {
-    border: 1px solid var(--glass-border-subtle);
-    padding: 7px 12px;
-    vertical-align: middle;
-  }
-  td.num, th.num {
-    text-align: right;
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-  tr:hover td {
-    background: rgba(255, 255, 255, 0.85);
-  }
-  tr.dim td {
-    color: #8c826e;
-    background: rgba(253, 253, 252, 0.6);
-  }
-  s { color: #9c927f; }
-  .look {
-    color: var(--gold-dark);
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    font: inherit;
-    font-weight: 700;
-    padding: 0 4px;
-    font-size: 12px;
-  }
-  .look:hover {
-    text-decoration: underline;
-  }
-  .sym {
-    cursor: pointer;
-    color: inherit;
-    font: inherit;
-    font-weight: 700;
-    background: none;
-    border: 0;
-    padding: 0;
-  }
-  .sym::after { content: ' →'; opacity: 0; transition: opacity .15s; color: var(--muted); }
+  .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-color: #5e5c5d var(--deep); }
+  .table-scroll-hint { display: none; margin: 4px 0 0; color: var(--muted); font-size: 12px; text-align: right; }
+  .table-scroll-hint.visible { display: block; }
+  .table-scroll-hint::after { content: '  →'; color: var(--accent); font-weight: 700; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .panel table, .filing-breakdown table, .sales-table, #table-openpos { min-width: 620px; }
+  th { text-align: left; padding: 6px 8px; color: var(--muted); font-weight: 500; font-size: 12.5px; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  td { padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+  th:first-child, td:first-child { padding-left: 0; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tbody tr:hover td { background: rgba(255,255,255,.03); }
+  tr.hl td { background: rgba(255,159,28,.16) !important; }
+  tr[data-trade] { cursor: pointer; }
+  tr[data-trade]:focus-visible td { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .total-row td { font-weight: 700; color: var(--ink-strong); border-top: 2px solid #5e5c5d; }
+  .total-row td:first-child { white-space: nowrap; }
+  td.base-total { color: var(--accent); font-weight: 700; }
+  td.strong, td.profit { font-weight: 600; }
+  tr.note-row td { color: var(--muted); font-size: 13px; }
+  tr.note-warn td { color: var(--yellow); }
+  tr.note-info td { color: var(--blue); }
+  .table-note { margin-top: 10px; }
+  .dim { color: var(--muted); }
+  .is-gain { color: var(--green); }
+  .is-loss { color: var(--red); }
+
+  /* Chips */
+  .type, .tag, .chip, .sev { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 7px; white-space: nowrap; font-family: var(--sans); }
+  .t-buy, .chip-ok { background: var(--green-bg); color: var(--green); }
+  .t-sell, .chip-err { background: var(--red-bg); color: var(--red); }
+  .t-short, .t-cov { background: #2b2d4a; color: #b9b5ff; }
+  .tag-sec, .chip-plain { background: var(--line); color: var(--ink); }
+  .tag-crypto, .chip-mixed { background: var(--yellow-bg); color: var(--accent-hi); }
+  .sev-error { background: var(--red-bg); color: var(--red); }
+  .sev-warning { background: var(--yellow-bg); color: var(--yellow); }
+  .sym { font: inherit; font-weight: 700; color: var(--ink-strong); background: none; border: 0; padding: 0; cursor: pointer; }
+  .sym::after { content: ' →'; opacity: 0; color: var(--accent); }
   .sym:hover::after, .sym:focus-visible::after { opacity: 1; }
-  tr.hl td {
-    background: rgba(255, 246, 204, 0.8) !important;
-  }
+  .look { font: inherit; font-size: 13px; font-weight: 600; background: none; border: 0; color: var(--accent-hi); cursor: pointer; }
 
-  /* Badges */
-  .type {
-    display: inline-block;
-    font-size: 11px;
-    padding: 3px 8px;
-    border-radius: var(--radius-pill);
-    font-weight: 700;
-    white-space: nowrap;
-    letter-spacing: 0.02em;
-  }
-  .t-buy { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
-  .t-sell { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
-  .t-short { background: var(--purple-bg); color: var(--purple); }
-  .t-cov { background: var(--blue-bg); color: var(--blue); }
-  .t-stable { background: var(--teal-bg); color: var(--teal); border: 1px solid #99f6e4; font-weight: 700; }
-  .tag-crypto { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; font-size: 10.5px; padding: 2px 7px; border-radius: var(--radius-pill); font-weight: 700; display: inline-block; white-space: nowrap; }
-  .tag-sec { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; font-size: 10.5px; padding: 2px 7px; border-radius: var(--radius-pill); font-weight: 700; display: inline-block; white-space: nowrap; }
+  /* Checks */
+  .checks-list { display: flex; flex-direction: column; }
+  .check { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 4px 10px; padding: 8px 12px; border-top: 1px solid var(--line); }
+  .check:first-child { border-top: 0; }
+  .check-icon { margin-top: 3px; }
+  .check-title { font-weight: 600; color: var(--ink-strong); }
+  .check-fix, .check-where { grid-column: 2; color: var(--muted); font-size: 14px; }
+  .check-where { font-family: var(--mono); font-size: 12.5px; }
+  .check.ok { color: var(--green); }
+  .review-group > summary { padding: 6px 12px; color: var(--heading); font-size: 14px; }
+  .review-group[open] > summary { border-bottom: 1px solid var(--line); }
 
-  .total-row td {
-    font-weight: 700;
-    background: rgba(247, 244, 234, 0.95);
-    border-top: 2px solid var(--glass-border-subtle);
-  }
+  /* Filing guide */
+  .filing-guide h2 { font-size: 17px; }
+  .filing-guide h3 { font-size: 14px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .03em; }
+  .filing-guide-grid { display: flex; flex-direction: column; gap: 4px; }
+  .filing-guide dl { margin: 0; padding: 6px 12px; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e; }
+  .filing-guide dl div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .filing-guide dl div:first-child { border-top: 0; }
+  .filing-guide dt { color: var(--muted); }
+  .filing-guide dd { margin: 0; font-family: var(--mono); color: var(--ink-strong); white-space: nowrap; }
+  .filing-guide details { margin-top: 8px; }
+  .filing-guide p { font-size: 14px; margin-top: 6px; }
 
-  /* Current Price Editable Input */
-  .price-input {
-    width: 90px;
-    padding: 4px 8px;
-    border-radius: 8px;
-    border: 1px solid var(--glass-border-subtle);
-    background: rgba(255, 255, 255, 0.92);
-    font-size: 13px;
-    font-weight: 700;
-    text-align: right;
-    font-family: inherit;
-    font-variant-numeric: tabular-nums;
-    transition: all 0.15s;
-  }
-  .price-input:focus {
-    outline: none;
-    border-color: var(--gold-dark);
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
-    background: #ffffff;
-  }
+  /* Sales, chart, positions, time test */
+  .sales-wrap { padding: 4px 12px; }
+  .base-chart { min-height: 200px; padding: 12px 12px 8px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; align-items: end; background-image: repeating-linear-gradient(0deg, transparent 0 39px, #343233 39px 40px); }
+  .base-col { display: flex; flex-direction: column; align-items: center; gap: 4px; justify-content: flex-end; height: 100%; min-height: 180px; }
+  .base-col .bar { width: 70%; min-height: 2px; background: var(--accent); }
+  .base-col .bar.zero { background: #6b6768; }
+  .base-col.current .bar { background: var(--accent-hi); }
+  .base-col span { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .base-col b { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+  .tile { font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--line); border-top: 2px solid #4f4d4e; border-left: 2px solid #4f4d4e; border-right: 2px solid #1f1e1e; border-bottom: 2px solid #1f1e1e; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .tile:hover { background: #454344; }
+  .tile b { color: var(--ink-strong); overflow-wrap: anywhere; }
+  .tile span { font-family: var(--mono); font-size: 13px; }
+  .tile small { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .time-test { padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
+  .tt-row { display: grid; grid-template-columns: minmax(110px, 160px) minmax(0, 1fr) 110px; gap: 12px; align-items: center; }
+  .tt-row small { font-family: var(--mono); color: var(--muted); font-size: 12px; }
+  .tt-bar { height: 12px; background: #141313; box-shadow: inset 0 1px 2px #000; }
+  .tt-bar span { display: block; height: 100%; background: var(--accent); }
+  .tt-row.met .tt-bar span { background: var(--green-btn); }
+  .tt-row.na .tt-bar span { background: #6b6768; }
+  .tt-left { text-align: right; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .tt-row.met .tt-left { color: var(--green); font-family: var(--sans); font-size: 13px; font-weight: 600; }
 
-  /* Open Positions Dashboard & Allocation Pie Chart */
-  .openpos-kpi-row {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-  .openpos-kpi {
-    background: rgba(255, 255, 255, 0.65);
-    border: 1px solid var(--glass-border-subtle);
-    border-radius: var(--radius-md);
-    padding: 12px 16px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.02);
-  }
-  .openpos-kpi .label {
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--ink-sub);
-    letter-spacing: 0.04em;
-  }
-  .openpos-kpi .val {
-    font-size: 20px;
-    font-weight: 800;
-    color: var(--ink);
-    margin-top: 3px;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
+  /* Detail tabs */
+  nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav.tabs button { font: inherit; font-weight: 600; font-size: 14px; padding: 5px 14px; cursor: pointer; color: var(--muted); background: var(--deep); border: 0; box-shadow: inset 0 2px 3px #0f0e0e; }
+  nav.tabs button.active { background: var(--accent); color: #1b1a1a; box-shadow: none; border-top: 2px solid var(--accent-hi); border-bottom: 2px solid var(--accent-lo); }
+  .panel { display: none; padding: 4px 12px 12px; }
+  .panel.active { display: block; }
+  h2.section { font-size: 16px; margin: 10px 0; }
+  h3.group { font-size: 14px; color: var(--accent-hi); margin: 18px 0 6px; }
+  details.lots summary { cursor: pointer; text-decoration: underline dotted; font-weight: 400; }
+  details.lots ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
+  .price-input { width: 100px; text-align: right; }
+  .price-input[aria-invalid="true"] { outline: 2px solid var(--red); }
+  .openpos-kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
+  .openpos-kpi { padding: 10px 12px; background: var(--win); border-top: 2px solid var(--win-hi); border-bottom: 2px solid var(--win-lo); }
+  .openpos-kpi .label { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .openpos-kpi .val { font-family: var(--mono); font-size: 20px; color: var(--ink-strong); }
+  .openpos-kpi.is-gain .val { color: var(--green); }
+  .openpos-kpi.is-loss .val { color: var(--red); }
+  .openpos-kpi .val small, .cell-pnl small { font-size: 12px; }
+  .cell-pnl, .cell-cur-val { font-weight: 600; }
+  .cell-weight { color: var(--muted); }
+  .pie-card { padding: 12px; background: var(--win); border-top: 2px solid var(--win-hi); border-bottom: 2px solid var(--win-lo); }
+  .pie-card-title { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; color: var(--heading); margin-bottom: 8px; }
+  .pie-card-total { font-family: var(--mono); color: var(--muted); font-weight: 500; }
+  .pie-flex { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+  .pie-legend-list { flex: 1 1 280px; display: flex; flex-direction: column; gap: 4px; }
+  .pie-legend-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 8px; background: var(--deep); }
+  .pie-legend-left, .pie-legend-right { display: flex; align-items: center; gap: 8px; }
+  .pie-legend-color { width: 10px; height: 10px; }
+  .pie-legend-val, .pie-legend-pct { font-family: var(--mono); font-size: 13px; }
+  .pie-legend-pct { color: var(--muted); }
 
-  .pie-card {
-    background: rgba(255, 255, 255, 0.6);
-    border: 1px solid var(--glass-border-subtle);
-    border-radius: var(--radius-md);
-    padding: 18px 20px;
-    margin-bottom: 20px;
-  }
-  .pie-card-title {
-    font-size: 15px;
-    font-weight: 700;
-    margin-bottom: 4px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .pie-flex {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 32px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-  }
-  .pie-chart-wrap {
-    width: 240px;
-    height: 240px;
-    flex-shrink: 0;
-  }
-  .pie-legend-list {
-    flex: 1;
-    min-width: 270px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .pie-legend-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 13px;
-    padding: 8px 12px;
-    background: rgba(255, 255, 255, 0.8);
-    border: 1px solid var(--glass-border-subtle);
-    border-radius: var(--radius-sm);
-    transition: transform 0.15s;
-  }
-  .pie-legend-row:hover {
-    transform: translateX(2px);
-    background: #ffffff;
-  }
-  .pie-legend-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .pie-legend-color {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-    flex-shrink: 0;
-  }
-  .pie-legend-sym {
-    font-weight: 700;
-  }
-  .pie-legend-pct {
-    font-weight: 700;
-    font-size: 12px;
-    color: var(--ink-sub);
-    min-width: 48px;
-    text-align: right;
-  }
-  .pie-legend-val {
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    text-align: right;
-  }
+  /* Help */
+  .help-section > summary { font-size: 16px; color: var(--heading); }
+  .help-section .help-heading { font-size: 16px; margin: 16px 0 8px; }
+  .help-section .info { margin-top: 8px; }
+  .help-section table.rates { max-width: 420px; margin-top: 8px; }
+  details.faq { margin-top: 8px; padding: 8px 12px; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e; }
+  details.faq p, details.faq li { color: var(--ink); font-size: 14px; }
+  details.faq li { margin-bottom: 8px; }
+  details.faq h4 { color: var(--accent-hi); margin: 12px 0 4px; }
+  table.faq-cols { min-width: 560px; margin-top: 6px; }
+  .print-only { display: none; }
 
-
-  /* Collapsible / FAQ */
-  details {
-    margin: 16px 0;
-  }
-  details summary {
-    cursor: pointer;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink-sub);
-    user-select: none;
-  }
-  details.faq {
-    background: var(--glass-card);
-    border: 1px solid var(--glass-border);
-    border-radius: var(--radius-md);
-    padding: 10px 18px;
-    box-shadow: var(--glass-shadow);
-  }
-  details.faq summary {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--ink);
-    padding: 8px 0;
-  }
-  details.faq p {
-    font-size: 13.5px;
-    color: #3b372f;
-    margin: 4px 0 12px;
-  }
-  details.faq code {
-    background: rgba(243, 239, 230, 0.8);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  }
-  table.faq-cols {
-    min-width: 100%;
-    margin: 6px 0 12px;
-  }
-  table.rates {
-    min-width: 320px;
-    margin-top: 8px;
-  }
-
-  /* Mobile Responsive & Touch Optimizations */
-  @media (max-width: 768px) {
-    header { padding: max(6px, env(safe-area-inset-top, 6px)) 12px 6px; }
-    .brand { gap: 8px; }
-    .pig-logo { width: 28px; height: 28px; }
-    header h1 { font-size: 16px; }
-    header p { font-size: 11px; }
-    .header-badges { width: 100%; justify-content: flex-start; margin-top: 4px; gap: 4px; }
-    .badge { padding: 3px 8px; font-size: 11px; }
-    main { padding: 10px 10px max(40px, env(safe-area-inset-bottom, 40px)); }
-    .glass-card { padding: 12px; margin-bottom: 12px; border-radius: var(--radius-md); }
-    .input-grid { grid-template-columns: 1fr; gap: 8px; }
-    .dropzone { padding: 12px 10px; }
-    .dropzone .big { font-size: 13.5px; }
-    .dropzone .small { font-size: 11.5px; }
-    .paste-zone { padding: 12px 10px; }
-    .paste-zone .big { font-size: 13.5px; }
-    .paste-zone .small { font-size: 11.5px; }
-    .toolbar { gap: 8px; }
-    .btn { min-height: 44px; font-size: 13px; padding: 9px 12px; }
-    .loaded-header { align-items:flex-start; gap:8px; }
-    .loaded-title { min-width:0; flex-wrap:wrap; }
-    .loaded-header .btn-clear { flex:0 0 auto; white-space:nowrap; padding:7px 10px !important; min-height:36px !important; font-size:11px !important; }
-
-    .openpos-kpi-row { grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
-    .openpos-kpi { padding: 10px 12px; }
-    .openpos-kpi .val { font-size: 17px; }
-
-    .chart-card { padding: 12px; margin-bottom: 12px; border-radius: var(--radius-md); }
-
-    /* Sticky Tab Bar for easy mobile navigation */
-    nav.tabs {
-      position: sticky;
-      top: 48px;
-      z-index: 30;
-      background: rgba(248, 247, 242, 0.94);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      padding: 4px 0 6px;
-      margin: 8px 0 0;
-      transition: top 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-    body.header-is-collapsed nav.tabs {
-      top: 0;
-    }
-    nav.tabs button {
-      padding: 6px 12px;
-      font-size: 12.5px;
-    }
-    .panel {
-      padding: 14px 10px;
-      border-radius: var(--radius-md);
-      margin-top: 8px;
-    }
-  }
-
-  @media (max-width: 480px) {
-    .toolbar { display:grid; grid-template-columns:1fr 1fr; align-items:stretch; }
-    .toolbar .btn { width:100%; min-width:0; min-height:48px; justify-content:center; text-align:center; line-height:1.25; padding:8px 10px; }
-    .file-chip { max-width:100%; padding:5px 9px; font-size:11px; }
-    .table-scroll-hint { font-size:10px; }
-  }
-
-  /* Print Stylesheet for Tax Filing */
-  @media print {
-    @page { margin: 14mm; }
-    header { display:block !important; position:static !important; background:none; border-bottom:2px solid #000; padding:0 0 10px; margin-bottom:18px; }
-    header .header-badges { display:none !important; }
-    .glass-card, .toolbar, nav.tabs, .tabs-actions, .badge-github, .chart-card { display: none !important; }
-    .panel, main > details, main > h2.section { display:none !important; }
-    .print-only { display:block !important; }
-    .table-scroll { overflow:visible; }
-    .table-scroll-hint { display:none !important; }
-    .report-status { break-inside:avoid; }
-    body { background: #fff; color: #000; font-size: 11px; }
-    table { min-width: 100%; font-size: 10px; page-break-inside: auto; background: #fff; }
-    tr { page-break-inside: avoid; page-break-after: auto; }
-    th, td { border: 1px solid #999; padding: 4px 6px; }
-  }
-  /* Warm Ledger */
-  [hidden] { display: none !important; }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  a { color: var(--blue); text-underline-offset: 3px; }
-  header {
-    background: var(--bg-surface);
-    border-color: var(--border);
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    padding-block: max(12px, env(safe-area-inset-top, 12px)) 12px;
-  }
-  header .wrap, main { max-width: 1120px; }
-  header h1 { font-size: 21px; color: var(--ink); }
-  header p { color: var(--ink-sub); }
-  .pig-logo { width: 39px; height: 39px; background: var(--rose); color: #fff; border-radius: 10px; filter: none; transition: none; }
-  .pig-logo:hover { transform: none; }
-  .badge-privacy, .badge-lang { background: #fff; color: var(--ink-sub); border-color: var(--border); box-shadow: none; }
-  .badge-privacy { cursor: default; }
-  .badge-lang:hover { border-color: #a99b8e; transform: none; }
-  .badge-github { background: #fff; color: var(--ink); border-color: var(--border); }
-  .badge-github:hover { background: var(--bg-subtle); color: var(--ink); }
-  .btn, .btn-demo { min-height: 40px; padding: 8px 13px; border-radius: 8px; font-weight: 650; }
-  .btn:not(.btn-primary):not(.btn-clear), .btn-demo { background: #fff; color: var(--ink); border: 1px solid #c7bfb3; box-shadow: none; }
-  .btn:not(.btn-primary):not(.btn-clear):hover { background: var(--bg-subtle); transform: none; }
-  .btn.btn-primary { background: #1c1917; color: #fff; border: 1px solid #1c1917; box-shadow: none; }
-  .btn.btn-primary:hover { background: #332e2b; transform: none; }
-  .btn:disabled { opacity: .6; cursor: default; }
-  .meta, .import-help, .filing-header p { color: var(--muted); font-size: .875rem; }
-  .import-card, .filing-card, #year-comparison {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: #fff;
-    padding: clamp(15px, 2.1vw, 25px);
-    box-shadow: var(--glass-shadow);
-    margin-bottom: 15px;
-    overflow: visible;
-  }
-  .import-card:hover { box-shadow: var(--glass-shadow); }
-  .import-card.drag { outline: 2px dashed var(--focus); outline-offset: -6px; background: #fdf1f0; }
-  .import-heading, .filing-header { display: flex; justify-content: space-between; align-items: center; gap: 12px 18px; flex-wrap: wrap; }
-  .import-heading h2, .filing-header h2, .filing-guide h2 { font-size: clamp(1.2rem, 2.1vw, 1.65rem); line-height: 1.22; letter-spacing: -.025em; margin: 0; }
-  .import-heading p, .filing-header p { margin: 4px 0 0; }
-  .import-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-  .import-options { margin: 12px 0 0; border: 0; padding: 0; background: transparent; border-radius: 0; box-shadow: none; }
-  .import-options > summary { color: var(--ink-sub); font-weight: 600; font-size: .875rem; padding: 0; }
-  .import-options .toolbar { justify-content: flex-start; display: flex; flex-wrap: wrap; gap: 7px; padding: 8px 0 0; margin: 0; }
-  .import-options .toolbar .btn { width: auto; min-height: 40px; }
-  .loaded-files-box { margin: 9px 0 0; padding: 8px 0 0; background: transparent; border: 0; border-top: 1px solid var(--border); box-shadow: none; }
-  .loaded-header { margin: 0; padding: 0; border: 0; }
-  .loaded-title { color: var(--ink); font-size: .875rem; }
-  .loaded-header .btn-clear { min-height: 34px; padding: 4px 8px; }
-  .loaded-title .badge-count { background: var(--teal-bg); color: var(--teal); }
-  .dataset { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--border); padding: 7px 0; min-width: 0; }
-  .dataset strong { overflow-wrap: anywhere; font-size: .9rem; }
-  .dataset-remove.btn { flex: 0 0 auto; min-height: 33px; padding: 3px 9px; }
-  .has-imports .import-help { display: none; }
-  .has-imports .import-heading h2 { font-size: 1.1rem; }
-  .has-imports .import-options { display: none; }
-  .year-field { display: flex; align-items: center; font-size: .875rem; font-weight: 650; color: var(--ink-sub); gap: 8px; }
-  .year-field select { color: var(--ink); background: #fff; font: inherit; border: 1px solid #c7bfb3; border-radius: 8px; min-height: 40px; padding: 5px 11px; }
-  .report-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 11px; margin: 16px 0 12px; padding: 10px 12px; border-radius: 8px; font-size: .875rem; }
-  .report-status.ready { background: var(--green-bg); border-color: var(--green-border); color: #166534; }
-  .report-status.draft { background: #fef3c7; border-color: #e8ca71; color: #78350f; }
-  .report-status.blocked { background: var(--red-bg); border-color: var(--red-border); color: #991b1b; }
-  .report-status p { font-size: inherit; }
-  .filing-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .filing-metric { position: relative; padding: 14px 12px; border-radius: 10px; border: 1px solid var(--border); background: #fbfaf8; }
-  .filing-metric span { display: block; color: var(--ink-sub); font-weight: 650; font-size: .875rem; padding-right: 31px; }
-  .filing-metric strong { display: block; color: var(--ink); margin-top: 7px; font-size: clamp(1.15rem, 3vw, 1.85rem); font-variant-numeric: tabular-nums; letter-spacing: -.035em; overflow-wrap: anywhere; }
-  .filing-metric small { position: absolute; right: 11px; top: 14px; color: var(--muted); font-size: .75rem; font-weight: 650; }
-  .filing-base { border-color: #bdcff6; background: var(--blue-bg); }
-  .filing-base strong, .filing-base small { color: var(--blue); }
-  .filing-breakdown { margin-top: 12px; }
-  .filing-breakdown table { margin: 0; }
-  .filing-breakdown th[scope=row] { text-align: left; white-space: normal; }
-  .review-list, .review-group { margin: 12px 0 0; border: 1px solid var(--border); border-radius: 8px; background: #fff; box-shadow: none; padding: 8px 11px; }
-  .review-list summary, .review-group summary { color: var(--ink); padding: 0; }
-  .review-group td { white-space: normal; }
-  .report-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 0; }
-  .export-menu { position: relative; border: 0; background: none; padding: 0; margin: 0; box-shadow: none; }
-  .export-menu summary { list-style: none; }
-  .export-menu summary::before { content: none; }
-  .export-menu summary::after { content: '▾'; margin-left: 4px; }
-  .export-list { position: absolute; z-index: 20; left: 0; top: calc(100% + 5px); min-width: 195px; display: grid; gap: 3px; padding: 6px; border: 1px solid var(--border); border-radius: 9px; background: #fff; box-shadow: 0 6px 23px #1817151d; }
-  .export-list .btn { justify-content: flex-start; border-color: transparent !important; white-space: normal; }
-  .filing-guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .filing-guide h3 { font-size: .95rem; margin: 12px 0 4px; }
-  .filing-guide p { margin: 5px 0 10px; overflow-wrap: anywhere; }
-  .filing-guide dl { margin: 0 0 7px; }
-  .filing-guide dl > div { display: flex; gap: 4px 12px; justify-content: space-between; padding: 4px 0; flex-wrap: wrap; }
-  .filing-guide dt { color: var(--ink-sub); }
-  .filing-guide dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
-  .filing-guide code { overflow-wrap: anywhere; }
-  .filing-guide details { margin: 8px 0; background: #fff; }
-  #year-comparison summary { color: var(--ink); padding: 0; }
-  .comparison-year { padding-top: 9px; }
-  .comparison-year h3 { margin: 0 0 3px; }
-  .comparison-measure { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; font-size: .875rem; margin-bottom: 5px; }
-  .comparison-measure strong { font-variant-numeric: tabular-nums; }
-  .bar-track { grid-column: span 2; height: 6px; border-radius: 5px; background: var(--bg-subtle); overflow: hidden; }
-  .bar-track span { display: block; height: 100%; border-radius: 5px; }
-  .bar-income { background: var(--green); }
-  .bar-expenses { background: var(--red); }
-  .bar-base { background: var(--blue); }
-  nav.tabs { position: static; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
-  nav.tabs button { min-height: 40px; border-radius: 8px; }
-  .warn { background: #fff7e4; color: #78350f; border-color: #edd6a1; }
-  table { font-variant-numeric: tabular-nums; }
-  @media (max-width: 640px) {
-    main { padding: 12px; }
-    header p { max-width: 23ch; }
-    .filing-metrics { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-    .filing-metric { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: baseline; gap: 7px; padding: 10px 11px; }
-    .filing-metric span { padding: 0; }
-    .filing-metric strong { margin: 0; font-size: 1.2rem; text-align: right; }
-    .filing-metric small { position: static; order: -1; line-height: 1; }
-    .filing-guide-grid { grid-template-columns: minmax(0,1fr); gap: 0; }
-    .filing-breakdown table { min-width: 0; }
-    .export-list { left: auto; right: 0; }
+  @media (max-width: 760px) {
+    body { font-size: 14px; }
+    header { padding-inline: 8px; }
+    main { padding-inline: 8px; }
+    header p { display: none; }
+    .header-badges .badge-privacy, .header-badges .badge-github span { display: none; }
+    .filing-metrics, .openpos-kpi-row { grid-template-columns: minmax(0, 1fr); }
+    .filing-metric strong { font-size: 20px; }
+    .status-strip .s-end { margin-left: 0; }
+    .tt-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; }
+    .tt-row .tt-bar { grid-column: 1 / -1; order: 3; }
+    .filing-breakdown table { min-width: 500px; }
+    header .grip { display: none; }
+    .btn { min-height: 44px; }
+    nav.tabs button { min-height: 40px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
   }
   @media print {
+    @page { margin: 14mm; }
+    :root { color-scheme: light; }
+    body { background: #fff; color: #000; font-family: system-ui, sans-serif; font-size: 11px; }
     header, main > :not(#print-report), footer { display: none !important; }
     #print-report:empty { display: none !important; }
     #print-report:not(:empty) { display: block !important; }
-    #print-report table { margin-top: 12px; }
+    #print-report h1 { color: #000; font-size: 18px; margin-bottom: 8px; }
+    #print-report table { margin-top: 12px; min-width: 100%; font-size: 10px; }
+    #print-report th, #print-report td { border: 1px solid #999; padding: 4px 6px; color: #000; text-transform: none; }
+    #print-report th { font-size: 10px; font-weight: 700; letter-spacing: 0; }
   }
-  /* Phase 1 UI */
-  .help-section { margin-top: 28px; }
-  .help-section > summary { font-size: 15px; font-weight: 700; color: var(--ink); padding: 6px 0; cursor: pointer; }
-  .help-section .help-heading { margin-top: 28px; }
-  .help-section .info { margin-top: 8px; }
-  details.faq li { margin-bottom: 8px; }
-  .link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--blue); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-  .link-btn.link-danger { color: var(--red); }
-  .review-table td { white-space: normal; vertical-align: top; }
-  .review-table td.fix { color: var(--ink-sub); }
-  .sev { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); white-space: nowrap; }
-  .sev-error { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
-  .sev-warning { background: var(--gold-surface); color: var(--gold); }
-  #print-status { font-size: .875rem; }
-  .total-row td:first-child { white-space: nowrap; }
-  td.base-total { font-weight: 800; color: var(--green); }
-  td.strong { font-weight: 700; }
-  tr.note-row td { color: var(--ink-sub); background: var(--bg-subtle); font-size: 12.5px; }
-  tr.note-warn td { color: var(--gold); background: var(--gold-surface); font-weight: 600; }
-  tr.note-info td { color: var(--blue); background: var(--blue-bg); font-weight: 600; }
-  .table-note { margin-top: 10px; }
-  details.lots summary { cursor: pointer; text-decoration: underline dotted; }
-  details.lots ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
-  .price-input[aria-invalid="true"] { border-color: var(--red); }
-  tr[data-trade] { cursor: pointer; }
-  tr[data-trade]:focus-visible td { outline: 2px solid var(--focus); outline-offset: -2px; }
-
-  /* Gain / loss states (replace inline hex colours) */
-  .is-gain { color: var(--green); }
-  .is-loss { color: var(--red); }
-  .openpos-kpi.is-gain { border-color: var(--green-border); background: var(--green-bg); }
-  .openpos-kpi.is-loss { border-color: var(--red-border); background: var(--red-bg); }
-  .openpos-kpi.is-gain .val { color: var(--green); }
-  .openpos-kpi.is-loss .val { color: var(--red); }
-  .openpos-kpi .val small, .cell-pnl small { font-size: 12px; font-weight: 600; }
-  td.profit { font-weight: 600; }
-  .cell-pnl, .cell-cur-val { font-weight: 700; }
-  .cell-weight { font-size: 12px; color: var(--ink-sub); }
-  .pie-card-total { font-size: 12.5px; font-weight: 700; color: var(--ink-sub); }
-  .pie-legend-right { display: flex; align-items: center; gap: 12px; }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="wrap">
+  <div class="wrap win">
     <div class="brand">
       <div class="pig-logo" aria-hidden="true">
-        <svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8 13c2-3 6-5 11-4l5-3v5l2 3h3v7h-4l-2 3v3h-4v-3h-7v3H8v-4c-3-2-4-5-3-8-2 0-3-1-3-3"/>
-          <path d="M13 13h5"/><circle cx="23" cy="15" r="1" fill="currentColor" stroke="none"/>
+          <circle cx="23" cy="15" r="1" fill="currentColor" stroke="none"/>
         </svg>
       </div>
       <div>
-        <h1>Piggy</h1>
-        <p id="hdr-subtitle" data-i18n="subtitle">Czech § 10 reporting support • Securities, crypto &amp; EMT • FIFO reconciliation • Annex 2 summary</p>
+        <h1>PIGGY</h1>
+        <p id="hdr-subtitle" data-i18n="subtitle">Podklady pro české daňové přiznání · § 10</p>
       </div>
     </div>
+    <div class="grip"></div>
+    <nav class="steps" id="steps" data-i18n-aria="stepsNav" aria-label="Kroky">
+      <a class="step" id="step-import" href="#input"><span data-i18n="stepImport">1 Import</span></a>
+      <a class="step" id="step-review" href="#checks"><span data-i18n="stepReview">2 Kontrola</span></a>
+      <a class="step" id="step-file" href="#filing"><span data-i18n="stepFile">3 Podání</span></a>
+    </nav>
     <div class="header-badges">
       <button class="badge badge-lang" id="btnLang" title="Přepnout jazyk / Switch language">
         <span id="langFlag">🇨🇿</span> <span id="langName">Čeština</span>
       </button>
-      <span class="badge badge-privacy">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
-        <span id="badge-privacy-txt" data-i18n="privacyBadge">100% soukromí v prohlížeči</span>
-      </span>
       <a href="https://github.com/artemmoloshtan/piggy" target="_blank" rel="noopener noreferrer" class="badge badge-github">
-        <svg viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-        GitHub
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+        <span>GitHub</span>
       </a>
     </div>
   </div>
 </header>
 
 <main>
-  <section class="glass-card import-card" id="input" aria-labelledby="import-title">
+  <div class="status-strip deep" id="status-strip" aria-live="polite"></div>
+
+  <section class="win import-card" id="input" aria-labelledby="import-title">
     <div class="import-heading">
       <div>
-        <h2 id="import-title" data-i18n="importTitle">Import transakcí</h2>
-        <p class="import-help" data-i18n="importHelp">Přetáhněte soubor CSV nebo TSV, nebo vložte řádky z tabulky.</p>
+        <div class="win-head"><h2 id="import-title" data-i18n="importTitle">Import transakcí</h2><div class="grip"></div></div>
+        <p class="import-help" data-i18n="importHelp">Přetáhněte CSV nebo TSV, nebo vložte řádky z tabulky.</p>
       </div>
       <div class="import-actions" id="drop">
-        <button class="btn btn-primary" id="btnBrowse" data-i18n="importBrowse">Nahrát soubor</button>
+        <button class="btn btn-accent" id="btnBrowse" data-i18n="importBrowse">Nahrát soubor</button>
         <input type="file" id="file" accept=".csv,.tsv,.txt" multiple hidden>
         <button class="btn" id="btnPasteClipboard" data-i18n="importPaste">Vložit z tabulky</button>
       </div>
@@ -1166,7 +385,7 @@
         <button class="btn" id="btnDownloadTemplate" data-i18n="btnDownloadTemplate">Stáhnout šablonu CSV</button>
       </div>
     </details>
-    <div class="loaded-files-box" id="loaded-box" hidden>
+    <div class="loaded-files-box deep" id="loaded-box" hidden>
       <div class="loaded-header">
         <div class="loaded-title">
           <span data-i18n="importSources">Načtené zdroje</span>
@@ -1180,64 +399,100 @@
   </section>
 
   <section id="results" hidden>
-    <section class="filing-card" aria-labelledby="filing-title">
-      <div class="filing-header">
-        <div>
-          <h2 id="filing-title" data-i18n="filingTitle">Přehled pro daňové přiznání</h2>
-          <p data-i18n="filingSubtitle">Příloha č. 2 · § 10 · pouze načtené obchody</p>
+    <div class="row row-top">
+      <div class="col-main col-stack">
+        <section class="win filing-card" id="filing" aria-labelledby="filing-title">
+        <div class="win-head filing-header">
+          <h1 id="filing-title" data-i18n="filingTitle">Přehled pro daňové přiznání</h1>
+          <div class="grip"></div>
+          <label class="year-field"><span data-i18n="colYear">Rok</span><select id="filing-year"></select></label>
         </div>
-        <label class="year-field"><span data-i18n="colYear">Rok</span><select id="filing-year"></select></label>
+        <p class="meta" data-i18n="filingSubtitle">Příloha č. 2 · § 10 · pouze načtené obchody</p>
+        <div id="report-status" aria-live="polite"></div>
+        <div class="report-actions tabs-actions">
+          <details class="export-menu">
+            <summary class="btn" data-i18n="exportMenu">Exporty</summary>
+            <div class="export-list">
+              <button class="btn" id="btnExport" data-i18n="btnExport">Souhrn pro Přílohu č. 2</button>
+              <button class="btn" id="btnExportTaxable" data-i18n="btnExportTaxable">Zdanitelné prodeje</button>
+              <button class="btn" id="btnExportExempt" data-i18n="btnExportExempt">Osvobozené příjmy</button>
+              <button class="btn" id="btnExportFifo" data-i18n="btnExportFifo">FIFO párování</button>
+              <button class="btn" id="btnExportIssues" data-i18n="btnExportIssues">Kontroly</button>
+            </div>
+          </details>
+          <button class="btn btn-primary" id="btnPrint" data-i18n="btnPrint">Uložit český souhrn PDF</button>
+          <span id="print-status" class="meta"></span>
+        </div>
+      </section>
+        <section class="win" aria-labelledby="sales-title">
+          <div class="win-head"><h2 id="sales-title"></h2><div class="grip"></div><button class="link-btn" id="btnAllSales" data-i18n="salesAll">Celý deník</button></div>
+          <div class="deep sales-wrap" id="sales"></div>
+        </section>
       </div>
-      <div id="report-status" aria-live="polite"></div>
-      <div class="report-actions tabs-actions">
-        <button class="btn btn-primary" id="btnPrint" data-i18n="btnPrint">Uložit český souhrn PDF</button>
-        <details class="export-menu">
-          <summary class="btn" data-i18n="exportMenu">Exporty</summary>
-          <div class="export-list">
-            <button class="btn" id="btnExport" data-i18n="btnExport">Souhrn pro Přílohu č. 2</button>
-            <button class="btn" id="btnExportTaxable" data-i18n="btnExportTaxable">Zdanitelné prodeje</button>
-            <button class="btn" id="btnExportExempt" data-i18n="btnExportExempt">Osvobozené příjmy</button>
-            <button class="btn" id="btnExportFifo" data-i18n="btnExportFifo">FIFO párování</button>
-            <button class="btn" id="btnExportIssues" data-i18n="btnExportIssues">Kontroly</button>
+
+      <div class="col-side">
+        <section class="win" id="checks" aria-labelledby="checks-title">
+          <div class="win-head"><h2 id="checks-title" data-i18n="checksTitle">Kontroly</h2><div class="grip"></div><span class="num meta" id="checks-count"></span></div>
+          <div class="deep" id="checks-body">
+            <div id="warnings"></div>
+            <div id="checks-list"></div>
           </div>
-        </details>
-        <span id="print-status" class="meta"></span>
+        </section>
+        <section class="win filing-guide-win" aria-labelledby="guide-title">
+          <div class="win-head"><h2 id="guide-title" data-i18n="deadlinesTitle">Podání a lhůty</h2><div class="grip"></div></div>
+          <div id="filing-guide"></div>
+        </section>
+        <section class="win" id="year-comparison" aria-labelledby="chart-title">
+          <div class="win-head"><h2 id="chart-title" data-i18n="baseChartTitle">Základ daně podle roků</h2><div class="grip"></div></div>
+          <div class="deep base-chart" id="chart-container"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="row">
+      <section class="win" style="flex: 1 1 520px" aria-labelledby="tiles-title">
+        <div class="win-head"><h2 id="tiles-title" data-i18n="positionsTitle">Otevřené pozice</h2><div class="grip"></div><span class="num meta" id="tiles-cost"></span></div>
+        <div class="tiles" id="position-tiles"></div>
+        <p class="meta" data-i18n="positionsHint">Vyberte pozici a zadejte aktuální cenu pro nerealizovaný zisk.</p>
+      </section>
+      <section class="win" style="flex: 1 1 520px" aria-labelledby="tt-title">
+        <div class="win-head"><h2 id="tt-title" data-i18n="timeTestTitle">Časový test</h2><div class="grip"></div></div>
+        <div class="deep time-test" id="time-test"></div>
+      </section>
+    </div>
+
+    <section class="win" aria-labelledby="details-title">
+      <div class="win-head"><h2 id="details-title" data-i18n="detailNav">Podrobnosti výpočtu</h2><div class="grip"></div></div>
+      <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="detailNav" aria-label="Podrobnosti výpočtu">
+        <button data-tab="souhrn" id="tab-souhrn" role="tab" aria-controls="panel-souhrn" aria-selected="true" tabindex="0" class="active" data-i18n="tabSouhrn">Souhrn</button>
+        <button data-tab="roky" id="tab-roky" role="tab" aria-controls="panel-roky" aria-selected="false" tabindex="-1" data-i18n="tabRoky">Podle roků</button>
+        <button data-tab="akcie" id="tab-akcie" role="tab" aria-controls="panel-akcie" aria-selected="false" tabindex="-1" data-i18n="tabAkcie">Podle tickeru</button>
+        <button data-tab="pozice" id="tab-pozice" role="tab" aria-controls="panel-pozice" aria-selected="false" tabindex="-1" data-i18n="tabPozice">Otevřené pozice</button>
+      </nav>
+      <div class="deep">
+        <div class="panel active" id="panel-souhrn" role="tabpanel" aria-labelledby="tab-souhrn" tabindex="0">
+          <h2 class="section" data-i18n="secSouhrn">Souhrn – Zdanitelné příjmy a výdaje podle roků</h2>
+          <div id="out-souhrn"></div>
+        </div>
+        <div class="panel" id="panel-roky" role="tabpanel" aria-labelledby="tab-roky" tabindex="0">
+          <h2 class="section" data-i18n="secRoky">Daňový deník obchodů podle roků</h2>
+          <div id="out-roky"></div>
+        </div>
+        <div class="panel" id="panel-akcie" role="tabpanel" aria-labelledby="tab-akcie" tabindex="0">
+          <h2 class="section" data-i18n="secAkcie">Přehled podle jednotlivých tickerů</h2>
+          <div id="out-akcie"></div>
+        </div>
+        <div class="panel" id="panel-pozice" role="tabpanel" aria-labelledby="tab-pozice" tabindex="0">
+          <h2 class="section" data-i18n="secPozice">Otevřené pozice a alokace portfolia</h2>
+          <div id="out-pozice"></div>
+        </div>
       </div>
     </section>
-    <div id="filing-guide"></div>
-    <div id="warnings"></div>
-    <details class="chart-card" id="year-comparison">
-      <summary data-i18n="comparisonTitle">Porovnání roků</summary>
-      <div id="chart-container"></div>
-    </details>
-
-    <nav class="tabs" id="tabs" role="tablist" data-i18n-aria="detailNav" aria-label="Podrobnosti výpočtu">
-      <button data-tab="souhrn" id="tab-souhrn" role="tab" aria-controls="panel-souhrn" aria-selected="true" tabindex="0" class="active" data-i18n="tabSouhrn">Souhrn</button>
-      <button data-tab="roky" id="tab-roky" role="tab" aria-controls="panel-roky" aria-selected="false" tabindex="-1" data-i18n="tabRoky">Podle roků</button>
-      <button data-tab="akcie" id="tab-akcie" role="tab" aria-controls="panel-akcie" aria-selected="false" tabindex="-1" data-i18n="tabAkcie">Podle tickeru</button>
-      <button data-tab="pozice" id="tab-pozice" role="tab" aria-controls="panel-pozice" aria-selected="false" tabindex="-1" data-i18n="tabPozice">Otevřené pozice</button>
-    </nav>
-
-    <div class="panel active" id="panel-souhrn" role="tabpanel" aria-labelledby="tab-souhrn" tabindex="0">
-      <h2 class="section" data-i18n="secSouhrn">Souhrn – Zdanitelné příjmy a výdaje podle roků</h2>
-      <div id="out-souhrn"></div>
-    </div>
-    <div class="panel" id="panel-roky" role="tabpanel" aria-labelledby="tab-roky" tabindex="0">
-      <h2 class="section" data-i18n="secRoky">Daňový deník obchodů podle roků</h2>
-      <div id="out-roky"></div>
-    </div>
-    <div class="panel" id="panel-akcie" role="tabpanel" aria-labelledby="tab-akcie" tabindex="0">
-      <h2 class="section" data-i18n="secAkcie">Přehled podle jednotlivých tickerů</h2>
-      <div id="out-akcie"></div>
-    </div>
-    <div class="panel" id="panel-pozice" role="tabpanel" aria-labelledby="tab-pozice" tabindex="0">
-      <h2 class="section" data-i18n="secPozice">Otevřené pozice a alokace portfolia</h2>
-      <div id="out-pozice"></div>
-    </div>
   </section>
+
   <section class="print-only" id="print-report" lang="cs"></section>
 
-  <details class="help-section" id="help" open>
+  <details class="help-section win" id="help" open>
     <summary data-i18n="helpTitle">Nápověda, kurzy a daňový průvodce</summary>
     <details id="info-rates">
       <summary data-i18n="ratesSummary">Použité směnné kurzy (Jednotné kurzy GFŘ)</summary>
@@ -2206,6 +1461,16 @@ const I18N = {
     itemsCount: "{n} položek",
     itemsCountFew: "{n} položky",
     helpTitle: "Nápověda, kurzy a daňový průvodce",
+    stepsNav: "Kroky", stepImport: "1 Import", stepReview: "2 Kontrola", stepFile: "3 Podání",
+    checksTitle: "Kontroly", checksNone: "Žádné kontroly. Vše v pořádku.", checksCount: "{e} chyb · {w} upozornění",
+    deadlinesTitle: "Podání a lhůty",
+    salesTitle: "Prodeje v roce {year}", salesAll: "Celý deník", salesNone: "V tomto roce nejsou žádné prodeje.", salesMore: "a dalších {n} v deníku",
+    baseChartTitle: "Základ daně podle roků",
+    positionsTitle: "Otevřené pozice", positionsHint: "Vyberte pozici a zadejte aktuální cenu pro nerealizovaný zisk.", positionsNone: "Žádné otevřené pozice.", positionsCost: "pořiz. hodnota {v}",
+    timeTestTitle: "Časový test", timeTestLeft: "zbývá {n} měs.", timeTestMet: "splněno", timeTestNa: "bez osvobození", timeTestMore: "a dalších {n} dávek", timeTestNone: "Žádné otevřené dávky.",
+    treatAmount: "Hodnotový test", treatTime: "Časový test splněn", treatMixed: "{e} osvob., {t} zdanit.", treatTaxable: "Zdanitelné", treatMissing: "Chybí nákup",
+    colExempt: "Osvobozeno", colIncomeShort: "ř. 207 Příjmy", colExpensesShort: "ř. 208 Výdaje", colBaseShort: "ř. 209 Základ",
+    stripYear: "Rok", stripRates: "Kurzy GFŘ · FIFO", stripTrades: "{n} obchodů", stripErrors: "{n} chyb", stripWarnings: "{n} upozornění", stripLocal: "Data zůstávají v prohlížeči", stripEmpty: "Žádná data · nahrajte export z brokera nebo načtěte ukázku", stripProvisional: "orientační",
     countAccepted: "Obchody: {n}", countEvidence: "Podklady: {n}", countPending: "K ověření: {n}", countDiscarded: "Vyřazeno: {n}",
     colFix: "Jak opravit",
     showIssues: "Zobrazit kontroly",
@@ -2392,6 +1657,16 @@ const I18N = {
     itemCount: "1 item",
     itemsCountFew: "{n} items",
     helpTitle: "Help, exchange rates and tax guide",
+    stepsNav: "Steps", stepImport: "1 Import", stepReview: "2 Review", stepFile: "3 File",
+    checksTitle: "Checks", checksNone: "No checks. Everything is in order.", checksCount: "{e} errors · {w} warnings",
+    deadlinesTitle: "Filing and deadlines",
+    salesTitle: "Sales in {year}", salesAll: "Full ledger", salesNone: "No sales in this year.", salesMore: "and {n} more in the ledger",
+    baseChartTitle: "Tax base by year",
+    positionsTitle: "Open positions", positionsHint: "Select a position and enter today's price for unrealized P/L.", positionsNone: "No open positions.", positionsCost: "cost basis {v}",
+    timeTestTitle: "Holding-period test", timeTestLeft: "{n} mo. left", timeTestMet: "met", timeTestNa: "no exemption", timeTestMore: "and {n} more lots", timeTestNone: "No open lots.",
+    treatAmount: "Amount test", treatTime: "Time test met", treatMixed: "{e} exempt, {t} taxable", treatTaxable: "Taxable", treatMissing: "Missing purchase",
+    colExempt: "Exempt", colIncomeShort: "207 Income", colExpensesShort: "208 Expenses", colBaseShort: "209 Base",
+    stripYear: "Year", stripRates: "GFŘ rates · FIFO", stripTrades: "{n} trades", stripErrors: "{n} errors", stripWarnings: "{n} warnings", stripLocal: "Data stays in your browser", stripEmpty: "No data · import a broker export or load the example", stripProvisional: "provisional",
     countAccepted: "Trades: {n}", countEvidence: "Evidence: {n}", countPending: "To review: {n}", countDiscarded: "Discarded: {n}",
     colFix: "How to fix",
     showIssues: "Show checks",
@@ -2518,6 +1793,7 @@ function setLanguage(lang){
   applyI18n();
   renderLoaded();
   if (state) renderAll(state);
+  else { renderStatusStrip(); renderSteps(); }
 }
 
 function applyI18n(){
@@ -2748,6 +2024,8 @@ function clearAll(){
   selectedFilingYear = null;
   $('messages').innerHTML = '';
   renderLoaded();
+  renderStatusStrip();
+  renderSteps();
 }
 
 function showError(msg){
@@ -2762,6 +2040,8 @@ function runAll(){
     selectedFilingYear = null;
     $('results').hidden = true;
     $('print-report').innerHTML = '';
+    renderStatusStrip();
+    renderSteps();
     return;
   }
   state = computeAll(all);
@@ -2779,6 +2059,8 @@ function renderAll(st){
   renderChart(st);
   renderWarnings(st.warnings);
   renderFiling(st);
+  renderPositionTiles(st);
+  renderTimeTest(st);
   renderSouhrn(st);
   renderRoky(st);
   renderAkcie(st);
@@ -2811,6 +2093,10 @@ function renderFiling(st){
   select.disabled = !years.length;
   renderReportStatus(st, selectedFilingYear);
   $('filing-guide').innerHTML = renderFilingGuide(st, selectedFilingYear);
+  renderSales(st, selectedFilingYear);
+  renderChart(st);
+  renderStatusStrip();
+  renderSteps();
 }
 
 function renderReportStatus(st, year){
@@ -2826,10 +2112,12 @@ function renderReportStatus(st, year){
     '<div class="filing-metric'+(line === '209' ? ' filing-base' : '')+'"><span>'+t(label)+'</span>'+
     '<strong>'+(groups.length ? fmtMoney(value,'CZK') : '—')+'</strong><small>'+line+'</small></div>'
   ).join('');
+  const exemptOf = kind => st.groups.filter(g => g.year === year && (g.trade.assetType === 'security' ? 'security' : 'crypto') === kind)
+    .reduce((sum,g) => sum + g.exemptC, 0);
   const rows = groups.map(g =>
-    '<tr><th scope="row">'+t(g.kind === 'security' ? 'p2Securities' : 'p2Crypto')+'</th>'+
-    '<td class="num">'+fmtMoney(g.income,'CZK')+'</td><td class="num">'+fmtMoney(g.allowableExpenses,'CZK')+'</td>'+
-    '<td class="num">'+fmtMoney(g.taxBase,'CZK')+'</td></tr>'
+    '<tr><td>'+t(g.kind === 'security' ? 'p2Securities' : 'p2Crypto')+'</td>'+
+    '<td class="num">'+fmt(g.income)+'</td><td class="num">'+fmt(g.allowableExpenses)+'</td>'+
+    '<td class="num base-total">'+fmt(g.taxBase)+'</td><td class="num is-gain">'+fmt(exemptOf(g.kind))+'</td></tr>'
   ).join('');
   const demo = loadedFiles.some(file => file.example);
   const hint = demo ? t('demoNotice') : (groups.length || issues.length ? t(statusKey+'Hint') : t('noFilingData'));
@@ -2837,8 +2125,8 @@ function renderReportStatus(st, year){
   $('report-status').innerHTML =
     '<div class="report-status '+readiness+'">'+label+'<p>'+hint+'</p></div>'+
     '<div class="filing-metrics">'+metricHtml+'</div>'+
-    (rows ? '<div class="filing-breakdown"><table><thead><tr><th>'+t('p2IncomeType')+'</th><th class="num">207</th><th class="num">208</th><th class="num">209</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '')+
-    renderReview(issues, readiness);
+    (rows ? '<div class="filing-breakdown deep"><table><thead><tr><th>'+t('p2IncomeType')+'</th><th class="num">'+t('colIncomeShort')+'</th><th class="num">'+t('colExpensesShort')+'</th><th class="num">'+t('colBaseShort')+'</th><th class="num">'+t('colExempt')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>' : '');
+  renderChecks(issues);
   $('btnPrint').disabled = demo || !groups.length || readiness !== 'ready';
   const showLink = ' <button type="button" class="link-btn" data-show-issues>'+t('showIssues')+'</button>';
   $('print-status').innerHTML = demo ? esc(t('printDemoReason'))
@@ -2847,32 +2135,46 @@ function renderReportStatus(st, year){
     : esc(t('printDraftReason', {n: issues.length})) + showLink;
 }
 
-function renderReview(issues, readiness){
-  const groups = [
-    ['reviewActivity','walletCheck',['WALLET_REVIEW']],
-    ['reviewRates','rateCheck',['UNPUBLISHED_RATE','MARKET_ESTIMATE','MISSING_VALUATION_SOURCE']],
-    ['reviewFifo','fifoCheck',['MISSING_ACQUISITION','DUPLICATE_LEG']],
-    ['reviewInput','sourceCheck',['MISSING_COLUMN','INVALID_FIELD','AMBIGUOUS_NUMBER','UNSUPPORTED_OPERATION','INVALID_DATE','MISSING_SYMBOL','UNSUPPORTED_CURRENCY','INVALID_AMOUNT','UNKNOWN_ASSET_TYPE']],
-    ['reviewOther','otherCheck',[]]
-  ];
-  const sections = new Map(groups.map(([key]) => [key,[]]));
-  for (const issue of issues) {
-    const group = groups.find(([, , codes]) => codes.includes(issue.code)) ?? groups[4];
+const CHECK_ICONS = {
+  error: '<svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#e5534b"/><path d="M8 8l8 8M16 8l-8 8" stroke="#1b1a1a" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  warning: '<svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" fill="#f2c94c" stroke="#1b1a1a" stroke-width="1.5"/><path d="M12 9v5M12 16.5v.5" stroke="#1b1a1a" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  ok: '<svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#5eb663"/><path d="m7.5 12.5 3 3 6-6.5" stroke="#1b1a1a" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>'
+};
+const CHECK_GROUPS = [
+  ['reviewInput',['MISSING_COLUMN','INVALID_FIELD','AMBIGUOUS_NUMBER','UNSUPPORTED_OPERATION','INVALID_DATE','MISSING_SYMBOL','UNSUPPORTED_CURRENCY','INVALID_AMOUNT','UNKNOWN_ASSET_TYPE']],
+  ['reviewFifo',['MISSING_ACQUISITION','DUPLICATE_LEG']],
+  ['reviewRates',['UNPUBLISHED_RATE','MARKET_ESTIMATE','MISSING_VALUATION_SOURCE']],
+  ['reviewActivity',['WALLET_REVIEW']],
+  ['reviewOther',[]]
+];
+
+// One flat, scannable list per group: icon, problem, concrete fix, link to the row.
+function renderChecks(issues){
+  const errors = issues.filter(isBlockingIssue).length;
+  $('checks-count').textContent = t('checksCount', {e: errors, w: issues.length - errors});
+  if (!issues.length){
+    $('checks-list').innerHTML = '<div class="checks-list"><div class="check ok">'+CHECK_ICONS.ok+'<span>'+t('checksNone')+'</span></div></div>';
+    return;
+  }
+  const sections = new Map(CHECK_GROUPS.map(([key]) => [key, []]));
+  for (const issue of issues){
+    const group = CHECK_GROUPS.find(([, codes]) => codes.includes(issue.code)) ?? CHECK_GROUPS[CHECK_GROUPS.length-1];
     sections.get(group[0]).push(issue);
   }
-  const content = groups.map(([key])=>{
-    const list = sections.get(key).slice().sort((a,b)=>isBlockingIssue(b)-isBlockingIssue(a));
+  const multi = [...sections.values()].filter(list => list.length).length > 1;
+  $('checks-list').innerHTML = '<div id="review-list">' + CHECK_GROUPS.map(([key]) => {
+    const list = sections.get(key).slice().sort((a,b) => isBlockingIssue(b) - isBlockingIssue(a));
     if (!list.length) return '';
-    const rows = list.map(x=>{
+    const items = list.map(x => {
       const blocking = isBlockingIssue(x);
-      return '<tr><td><span class="sev '+(blocking ? 'sev-error' : 'sev-warning')+'">'+t(blocking ? 'severityError' : 'severityWarning')+'</span></td>'+
-        '<td>'+issueLocation(x)+'</td><td>'+esc(issueText(x))+'</td><td class="fix">'+esc(fixHint(x))+'</td></tr>';
+      return '<div class="check">'+CHECK_ICONS[blocking ? 'error' : 'warning']+
+        '<div class="check-title">'+esc(issueText(x))+'</div>'+
+        '<div class="check-fix">'+esc(fixHint(x))+'</div>'+
+        '<div class="check-where">'+issueLocation(x)+'</div></div>';
     }).join('');
-    return '<details class="review-group"'+(list.some(isBlockingIssue) ? ' open' : '')+
-      '><summary>'+t(key)+' ('+list.length+')</summary><table class="review-table"><thead><tr>'+
-      '<th>'+t('severity')+'</th><th>'+t('sourceRow')+'</th><th>'+t('issue')+'</th><th>'+t('colFix')+'</th></tr></thead><tbody>'+rows+'</tbody></table></details>';
-  }).join('');
-  return content ? '<details class="review-list" id="review-list"'+(readiness !== 'ready' ? ' open' : '')+'><summary>'+t('validationDetails')+' ('+issues.length+')</summary>'+content+'</details>' : '';
+    const open = !multi || list.some(isBlockingIssue) ? ' open' : '';
+    return '<details class="review-group"'+open+'><summary>'+t(key)+' ('+list.length+')</summary><div class="checks-list">'+items+'</div></details>';
+  }).join('') + '</div>';
 }
 
 function filingAmounts(st, year){
@@ -2916,7 +2218,7 @@ function renderFilingGuide(st, year){
   const notices = exemptNoticeCandidates(st.groups.filter(g => g.year === year));
   const noticeRows = notices.map(g=>'<li>'+esc(g.symbol)+' · '+esc(fmtDate(g.trade.settleDate))+' · '+
     fmtMoney(g.exemptC,'CZK')+(g.trade.transactionId ? ' · <code>'+esc(g.trade.transactionId)+'</code>' : '')+'</li>').join('');
-  return '<section class="filing-card filing-guide"><h2>'+label('Kdy, kam a co podat','When, where and what to file')+'</h2>'+
+  return '<div class="filing-guide">'+
     '<div class="filing-guide-grid"><div><h3>'+label('Kam a co','Where and what')+'</h3><p>'+
     label('Místně příslušný finanční úřad přes', 'File with your local Financial Office through')+
     ' <a href="https://www.mojedane.cz/">MOJE daně</a>. '+
@@ -2931,19 +2233,122 @@ function renderFilingGuide(st, year){
     ' <a href="'+NOTICE_GUIDE+'">'+label('Pokyny','Official instructions')+'</a></p>'+
     (noticeRows ? '<ul>'+noticeRows+'</ul>' : '')+'</details>'+
     '<p class="meta">'+label('Povinnost podat přiznání závisí na všech příjmech a okolnostech, včetně příjmů mimo Piggy.',
-      'Your filing obligation depends on your full income and circumstances, including income outside Piggy.')+'</p></section>';
+      'Your filing obligation depends on your full income and circumstances, including income outside Piggy.')+'</p></div>';
 }
 
 function renderChart(st){
-  const years = st.byYear.filter(y => st.reportGroups.some(g => g.year === y.year));
-  const entries = years.map(y=>({year:y.year,...filingAmounts(st,y.year)}));
-  const max = Math.max(1,...entries.flatMap(y=>[y.income,y.expenses,y.base]));
-  const parts = [['income','filingIncome'],['expenses','filingExpenses'],['base','filingBase']];
-  $('year-comparison').hidden = entries.length < 2;
-  $('chart-container').innerHTML = entries.map(y=>'<div class="comparison-year"><h3>'+y.year+'</h3>'+
-    parts.map(([key,label])=>'<div class="comparison-measure"><span>'+t(label)+'</span><strong>'+
-      fmtMoney(y[key],'CZK')+'</strong><div class="bar-track" aria-hidden="true"><span class="bar-'+key+
-      '" style="width:'+Math.max(0,100*y[key]/max)+'%"></span></div></div>').join('')+'</div>').join('');
+  const years = [...new Set(st.reportGroups.map(g => g.year))].sort((a,b) => a-b);
+  const entries = years.map(year => ({year, base: filingAmounts(st, year).base}));
+  const max = Math.max(1, ...entries.map(e => e.base));
+  const short = v => v >= 1000 ? Math.round(v/1000).toLocaleString('cs-CZ') + (currentLang === 'en' ? 'k' : ' tis.') : fmt(v, 0);
+  $('year-comparison').hidden = !entries.length;
+  $('chart-container').setAttribute('role', 'img');
+  $('chart-container').setAttribute('aria-label', t('baseChartTitle') + ': ' + entries.map(e => e.year + ' ' + fmtMoney(e.base, 'CZK', 0)).join(', '));
+  $('chart-container').innerHTML = entries.map(e =>
+    '<div class="base-col'+(e.year === selectedFilingYear ? ' current' : '')+'"><span>'+short(e.base)+'</span>'+
+    '<div class="bar'+(e.base > 0 ? '' : ' zero')+'" style="height:'+(e.base > 0 ? Math.max(2, 100*e.base/max) : 0)+'%"></div>'+
+    '<b>'+e.year+'</b></div>'
+  ).join('');
+}
+
+// Sales of the selected year with how each one was treated.
+function saleTreatment(g){
+  if (g.hasOpenShort) return ['chip-err', t('treatMissing')];
+  if (g.amountTestExempt) return ['chip-ok', t('treatAmount')];
+  if (g.exemptC > 0 && g.taxInc <= 0) return ['chip-ok', t('treatTime')];
+  if (g.exemptC > 0 && g.taxInc > 0){
+    const q = disposalQuantities(g);
+    return ['chip-mixed', t('treatMixed', {e: fmt(q.exempt, q.exempt % 1 ? 4 : 0), t: fmt(q.taxable, q.taxable % 1 ? 4 : 0)})];
+  }
+  return ['chip-plain', t('treatTaxable')];
+}
+
+function renderSales(st, year){
+  $('sales-title').textContent = t('salesTitle', {year: year ?? '—'});
+  const list = st.groups.filter(g => g.year === year)
+    .sort((a,b) => a.trade.tradeDate - b.trade.tradeDate || a.trade.id - b.trade.id);
+  if (!list.length){ $('sales').innerHTML = '<p class="meta" style="padding:8px 0">'+t('salesNone')+'</p>'; return; }
+  const shown = list.slice(0, 8);
+  const qty = v => fmt(v, v % 1 ? 4 : 0);
+  $('sales').innerHTML = '<table class="sales-table"><thead><tr><th>'+t('colDateTime')+'</th><th>'+t('colSymbol')+'</th><th class="num">'+t('colQuantity')+'</th>'+
+    '<th class="num">'+t('colPrice')+'</th><th class="num">'+t('colProfit')+'</th><th>'+t('colExempt')+'</th></tr></thead><tbody>'+
+    shown.map(g => {
+      const [cls, label] = saleTreatment(g);
+      return '<tr tabindex="0" data-symbol="'+esc(g.symbol)+'" data-trade="'+g.trade.id+'"><td class="num dim">'+esc(fmtDate(g.trade.tradeDate))+'</td>'+
+        '<td><strong>'+esc(g.symbol)+'</strong></td><td class="num">'+qty(g.trade.qty)+'</td>'+
+        '<td class="num">'+fmtMoney(g.trade.price, g.trade.currency)+'</td>'+
+        '<td class="num '+pnlClass(g.profit)+'">'+signed(g.profit, g.trade.currency)+'</td>'+
+        '<td><span class="chip '+cls+'">'+esc(label)+'</span></td></tr>';
+    }).join('')+'</tbody></table>'+
+    (list.length > shown.length ? '<p class="meta" style="padding:6px 0">'+t('salesMore', {n: list.length - shown.length})+'</p>' : '');
+}
+
+// Open lots against the holding-period test (36 months; 6 for securities acquired before 2014).
+function renderTimeTest(st){
+  const today = new Date();
+  const lots = st.openPos.filter(p => p.kind === 'B').map(p => {
+    const tr = p.trade;
+    const months = !isCryptoType(tr.assetType) && tr.settleDate <= new Date(2013,11,31) ? 6 : 36;
+    const end = addMonthsCZ(tr.settleDate, months);
+    const blocked = tr.businessAsset || !tr.cryptoExemptionEligible;
+    const progress = Math.min(1, Math.max(0, (today - tr.settleDate) / (end - tr.settleDate)));
+    const left = Math.max(1, Math.ceil((end - today) / (1000*60*60*24*30.44)));
+    return {tr, end, blocked, met: today > end, progress, left};
+  }).sort((a,b) => (a.met - b.met) || (a.end - b.end));
+  if (!lots.length){ $('time-test').innerHTML = '<p class="meta">'+t('timeTestNone')+'</p>'; return; }
+  const shown = lots.slice(0, 10);
+  $('time-test').innerHTML = shown.map(l => {
+    const cls = l.blocked ? 'na' : l.met ? 'met' : '';
+    const right = l.blocked ? t('timeTestNa') : l.met ? t('timeTestMet') : t('timeTestLeft', {n: l.left});
+    return '<div class="tt-row '+cls+'"><span><strong>'+esc(l.tr.symbol)+'</strong> <small>'+esc(fmtDate(l.tr.settleDate))+'</small></span>'+
+      '<div class="tt-bar" role="img" aria-label="'+esc(l.tr.symbol+' '+Math.round(l.progress*100)+' %')+'"><span style="width:'+(l.met ? 100 : Math.round(l.progress*100))+'%"></span></div>'+
+      '<span class="tt-left">'+esc(right)+'</span></div>';
+  }).join('') + (lots.length > shown.length ? '<p class="meta">'+t('timeTestMore', {n: lots.length - shown.length})+'</p>' : '');
+}
+
+function renderPositionTiles(st){
+  const {recs, totals} = valuePositions(st);
+  $('tiles-cost').textContent = recs.length ? t('positionsCost', {v: fmtMoney(totals.costCZK, 'CZK', 0)}) : '';
+  if (!recs.length){ $('position-tiles').innerHTML = '<p class="meta">'+t('positionsNone')+'</p>'; return; }
+  $('position-tiles').innerHTML = recs.map(rec =>
+    '<button type="button" class="tile" data-tile-key="'+esc(rec.key)+'"><b>'+esc(rec.label)+'</b>'+
+    '<span>'+fmt(rec.totalQty, rec.totalQty % 1 ? 4 : 0)+'</span>'+
+    '<small>⌀ '+fmtMoney(rec.avgEntryPrice, rec.currency)+'</small></button>'
+  ).join('');
+}
+
+function renderStatusStrip(){
+  const el = $('status-strip');
+  if (!state){ el.innerHTML = '<span>'+esc(t('stripEmpty'))+'</span><span class="s-end">'+esc(t('stripLocal'))+'</span>'; return; }
+  const year = selectedFilingYear;
+  const issues = filingYearIssues(state, year ?? Infinity);
+  const errors = issues.filter(isBlockingIssue).length;
+  const rate = RATES[year] || RATES[RATE_YEARS[RATE_YEARS.length-1]];
+  const provisional = RATES[year] ? '' : ' ('+t('stripProvisional')+')';
+  const num = v => v.toFixed(2).replace('.', ',');
+  el.innerHTML =
+    '<span>'+esc(t('stripYear'))+' <strong class="s-accent">'+(year ?? '—')+'</strong></span>'+
+    '<span>USD/CZK <strong>'+num(rate.usd)+'</strong>'+esc(provisional)+'</span>'+
+    '<span>EUR/CZK <strong>'+num(rate.eur)+'</strong>'+esc(provisional)+'</span>'+
+    '<span>'+esc(t('stripRates'))+'</span>'+
+    '<span><strong>'+allTrades().length+'</strong> '+esc(t('stripTrades', {n:''}).trim())+'</span>'+
+    '<span class="'+(errors ? 's-err' : 's-ok')+'">'+esc(t('stripErrors', {n: errors}))+'</span>'+
+    '<span class="'+(issues.length - errors ? 's-warn' : 's-ok')+'">'+esc(t('stripWarnings', {n: issues.length - errors}))+'</span>'+
+    '<span class="s-end">'+esc(t('stripLocal'))+'</span>';
+}
+
+function renderSteps(){
+  const imported = loadedFiles.length > 0;
+  const readiness = state ? reportReadiness(filingYearIssues(state, selectedFilingYear ?? Infinity)) : null;
+  const set = (id, cls, current) => {
+    const el = $(id);
+    el.classList.remove('done', 'blocked');
+    if (cls) el.classList.add(cls);
+    if (current) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current');
+  };
+  set('step-import', imported ? 'done' : '', !imported);
+  set('step-review', !imported ? '' : readiness === 'blocked' ? 'blocked' : readiness === 'ready' ? 'done' : '', imported && readiness !== 'ready');
+  set('step-file', '', imported && readiness === 'ready');
 }
 
 function renderPrintReport(st, year){
@@ -3279,13 +2684,13 @@ function renderDonutSvg(slices, total){
         ' L ' + x3.toFixed(2) + ' ' + y3.toFixed(2) +
         ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 0 ' + x4.toFixed(2) + ' ' + y4.toFixed(2) + ' Z';
 
-      svg += '<path d="' + d + '" fill="' + s.color + '" stroke="#ffffff" stroke-width="1.5"><title>' + esc(s.label) + ': ' + fmtMoney(s.czk, 'CZK') + ' (' + ((s.czk/total)*100).toFixed(1) + '%)</title></path>';
+      svg += '<path d="' + d + '" fill="' + s.color + '" stroke="#242324" stroke-width="1.5"><title>' + esc(s.label) + ': ' + fmtMoney(s.czk, 'CZK') + ' (' + ((s.czk/total)*100).toFixed(1) + '%)</title></path>';
       curAng = endAng;
     }
   }
 
   // Center hole text
-  svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1) + '" fill="#ffffff" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.04))"/>';
+  svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1) + '" fill="#242324"/>';
   svg += '<text x="' + cx + '" y="114" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--ink)">' + fmtMoney(total, 'CZK', 0) + '</text>';
   svg += '<text x="' + cx + '" y="132" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink-sub)">' + t('pieTotalVal') + '</text>';
   svg += '</svg>';
@@ -3333,10 +2738,8 @@ function gotoTrade(id){
 }
 
 function showIssues(){
-  const list = $('review-list');
-  if (!list) return;
-  list.open = true;
-  list.scrollIntoView({behavior:'smooth', block:'start'});
+  document.querySelectorAll('#checks details').forEach(d => { d.open = true; });
+  $('checks').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function applyRowHl(){
@@ -3387,6 +2790,14 @@ document.addEventListener('click', e=>{
   const gotoTradeEl = target.closest('[data-goto-trade]');
   if (gotoTradeEl){ gotoTrade(+gotoTradeEl.dataset.gotoTrade); return; }
   if (target.closest('[data-show-issues]')){ showIssues(); return; }
+  if (target.closest('#btnAllSales')){ if (selectedFilingYear != null) gotoYear(selectedFilingYear); return; }
+  const tile = target.closest('[data-tile-key]');
+  if (tile){
+    tab('pozice');
+    const input = document.querySelector('.price-input[data-key="'+CSS.escape(tile.dataset.tileKey)+'"]');
+    if (input){ input.scrollIntoView({behavior:'smooth', block:'center'}); input.focus({preventScroll:true}); }
+    return;
+  }
   if (target.dataset.rm != null){
     const removed = loadedFiles[+target.dataset.rm];
     loadedFiles.splice(+target.dataset.rm, 1);
@@ -3617,6 +3028,8 @@ function renderRatesTable(){
 
 // Initialize localization on boot
 applyI18n();
+renderStatusStrip();
+renderSteps();
 
 // Offline support. sw.js existed but was never registered. It cannot run from file://.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){

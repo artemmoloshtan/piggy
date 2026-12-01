@@ -4,8 +4,8 @@
   "description": "Kalkulačka daně z příjmů z obchodování s akciemi a cennými papíry (FIFO, časový test, GFŘ kurzy)",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#f6f4ef",
-  "theme_color": "#f6f4ef",
+  "background_color": "#1b1a1a",
+  "theme_color": "#1b1a1a",
   "orientation": "portrait-primary",
   "icons": [
     {
