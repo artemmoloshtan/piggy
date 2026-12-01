@@ -131,6 +131,10 @@ The downloadable template includes:
 - an ordinary crypto acquisition and a disposal after more than three years;
 - an EMT stablecoin purchase and disposal;
 - a DEX swap represented by matching stablecoin-sale and crypto-purchase rows.
+- a purchase before 2014 sold after ten months, exempt under the six-month test;
+- a year whose only securities sale stays under the CZK 100,000 amount test;
+- a losing sale netted against a profitable one in the same year;
+- open lots that are a few months short of the three-year test.
 
 All names, identifiers, wallet labels, prices, and quantities in the template are fictional examples. Replace every row with records from your own statements before relying on the result.
 
@@ -185,7 +189,7 @@ Piggy is a calculation helper, not tax-filing software or certified legal advice
 
 ## Example portfolio
 
-The downloadable and built-in templates contain the same 24 fictional transactions. Sales in 2020, 2021, 2023, 2024 and 2025 populate five yearly chart groups, including profitable years and a loss-making 2023. The example retains long-held securities, a mixed FIFO sale, crypto and a stablecoin DEX swap. Prices are illustrative, not historical market quotations. No 2026 trades are included, avoiding provisional exchange-rate warnings.
+The downloadable and built-in templates contain the same 32 fictional transactions. Taxable sales in 2020, 2021, 2023, 2024 and 2025 include profitable years and a loss-making 2023; 2024 also nets a losing sale against a profitable one. Fully exempt sales show the six-month test for a purchase before 2014 (2014) and the CZK 100,000 amount test (2022). The example retains long-held securities, a mixed FIFO sale, open lots close to the three-year mark, crypto and a stablecoin DEX swap. Prices are illustrative, not historical market quotations. No 2026 trades are included, avoiding provisional exchange-rate warnings.
 
 ## Calculation and import checks
 
