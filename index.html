@@ -1070,6 +1070,20 @@
     #print-report:not(:empty) { display: block !important; }
     #print-report table { margin-top: 12px; }
   }
+  /* Gain / loss states (replace inline hex colours) */
+  .is-gain { color: var(--green); }
+  .is-loss { color: var(--red); }
+  .openpos-kpi.is-gain { border-color: var(--green-border); background: var(--green-bg); }
+  .openpos-kpi.is-loss { border-color: var(--red-border); background: var(--red-bg); }
+  .openpos-kpi.is-gain .val { color: var(--green); }
+  .openpos-kpi.is-loss .val { color: var(--red); }
+  .openpos-kpi .val small, .cell-pnl small { font-size: 12px; font-weight: 600; }
+  td.profit { font-weight: 600; }
+  .cell-pnl, .cell-cur-val { font-weight: 700; }
+  .cell-weight { font-size: 12px; color: var(--ink-sub); }
+  .pie-card-total { font-size: 12.5px; font-weight: 700; color: var(--ink-sub); }
+  .pie-legend-right { display: flex; align-items: center; gap: 12px; }
+  .lots-hint { cursor: help; border-bottom: 1px dotted var(--ink-sub); }
 </style>
 </head>
 <body>
@@ -1272,7 +1286,7 @@
 
 <script id="engine">
 // ---------------------------------------------------------------------------
-// KACKA ENGINE - pure calculation core (no DOM).
+// PIGGY ENGINE - pure calculation core (no DOM).
 // ---------------------------------------------------------------------------
 "use strict";
 
@@ -1372,25 +1386,39 @@ function pairTaxTreatment(sell, buy){
 
 function parseNumber(s){
   if (s == null) return 0;
-  s = String(s).trim();
-  const isParenNeg = /^\(.*\)$/.test(s);
-  // Clean whitespace and any embedded currency labels/signs
-  s = s.replace(/[\s\u00A0$€KčkčCZKUSDEUR]/gi,'');
-  if (isParenNeg && !s.startsWith('-')) s = '-' + s.replace(/[()]/g, '');
-  if (s === '' || s === '-') return 0;
-  if (!/^[+-]?\d*(?:[.,]\d+)*$/.test(s)) return NaN;
-  const lastSep = Math.max(s.lastIndexOf(','), s.lastIndexOf('.'));
-  let v;
-  if (lastSep >= 0){
-    const dec = s[lastSep];
-    const grp = dec === ',' ? '.' : ',';
-    const int = s.slice(0,lastSep).split(grp).join('').split(dec).join('');
-    const frac = s.slice(lastSep+1).split(grp).join('').split(dec).join('');
-    v = parseFloat((int || '0') + '.' + (frac || '0'));
-  } else {
-    v = parseFloat(s.split(',').join('').split('.').join(''));
+  s = String(s).trim().replace(/−/g, '-');
+  const parenNeg = /^\(.*\)$/.test(s);
+  if (parenNeg) s = s.slice(1, -1);
+  // Remove currency codes and signs as whole tokens. Single letters are never
+  // stripped, so values such as "1.5E3" or "12oops" cannot turn into new numbers.
+  s = s.replace(/CZK|USD|EUR|K[čc]|US\$|[$€]/gi, '').replace(/[\s  ']/g, '');
+  if (s === '' || s === '-' || s === '+') return 0;
+  let sign = parenNeg ? -1 : 1;
+  if (/^[+-]/.test(s)){ if (s[0] === '-') sign = -sign; s = s.slice(1); }
+  // Scientific notation, e.g. small crypto quantities exported by Excel as 1E-05.
+  if (/^(?:\d+(?:[.,]\d*)?|[.,]\d+)e[+-]?\d+$/i.test(s)) return sign * Number(s.replace(',', '.'));
+  if (!/^\d*(?:[.,]\d+)*$/.test(s)) return NaN;
+  const hasComma = s.includes(','), hasDot = s.includes('.');
+  let dec = null;
+  if (hasComma && hasDot) dec = s.lastIndexOf(',') > s.lastIndexOf('.') ? ',' : '.';
+  else if (hasComma || hasDot){
+    const sep = hasComma ? ',' : '.';
+    // A separator that appears once is a decimal mark (Czech-first: "1,25").
+    // A separator that repeats can only be a thousands separator ("1.250.000").
+    dec = s.split(sep).length === 2 ? sep : null;
   }
-  return Number.isFinite(v) ? v : NaN;
+  let intPart = s, frac = '';
+  if (dec){ const i = s.lastIndexOf(dec); intPart = s.slice(0, i); frac = s.slice(i + 1); }
+  if (/[.,]/.test(intPart) && !/^\d{1,3}(?:[.,]\d{3})+$/.test(intPart)) return NaN;
+  const v = parseFloat((intPart.replace(/[.,]/g, '') || '0') + '.' + (frac || '0'));
+  return Number.isFinite(v) ? sign * v : NaN;
+}
+
+// "1,250" or "1.250" can mean 1.25 (Czech decimal comma) or 1250 (English
+// thousands separator). Piggy reads it as a decimal but asks the user to check.
+function isAmbiguousNumber(s){
+  const v = String(s == null ? '' : s).replace(/[\s ]/g, '').replace(/^[+-]/, '');
+  return /^[1-9]\d{0,2}[.,]\d{3}$/.test(v);
 }
 
 function checkedDate(y, month, day, hour=0, minute=0, second=0){
@@ -1408,9 +1436,16 @@ function parseDateTime(s){
     return checkedDate(y, +m[2], +m[1], +m[4]||0, +m[5]||0, +m[6]||0);
   }
   // Support ISO YYYY-MM-DD, YYYY/MM/DD with optional T HH:MM(:SS)
-  m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/);
-  if (m) return checkedDate(+m[1], +m[2], +m[3], +m[4]||0, +m[5]||0, +m[6]||0);
-  return null;
+  m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i);
+  if (!m) return null;
+  const [y, mo, d, h, mi, sec] = [+m[1], +m[2], +m[3], +m[4]||0, +m[5]||0, +m[6]||0];
+  if (!m[7]) return checkedDate(y, mo, d, h, mi, sec);
+  // Exports such as Revolut use UTC timestamps; convert them to local (Prague) time.
+  const utc = new Date(Date.UTC(y, mo-1, d, h, mi, sec));
+  if (utc.getUTCFullYear()!==y || utc.getUTCMonth()!==mo-1 || utc.getUTCDate()!==d || utc.getUTCHours()!==h || utc.getUTCMinutes()!==mi || utc.getUTCSeconds()!==sec) return null;
+  const zone = m[7].toUpperCase();
+  const offsetMin = zone === 'Z' ? 0 : (zone[0] === '-' ? -1 : 1) * (+zone.slice(1,3)*60 + +zone.slice(-2));
+  return new Date(utc.getTime() - offsetMin*60000);
 }
 
 function mapHeaders(headerCells){
@@ -1585,6 +1620,9 @@ function normalizeRows(csvResult){
     for (const [field,label] of [['price','Cena'],['qty','Počet'],['fee','Poplatky'],['volume','Objem']]){
       if (colMap[field] >= 0 && String(r[colMap[field]] || '').trim() && !Number.isFinite(parseNumber(r[colMap[field]]))) issues.push({severity:'error',row:sourceRow,code:'INVALID_FIELD',value:label});
     }
+    for (const [field,label] of [['price','Cena'],['qty','Počet']]){
+      if (isAmbiguousNumber(r[colMap[field]])) issues.push({severity:'warning',row:sourceRow,code:'AMBIGUOUS_NUMBER',value:label,symbol});
+    }
     for (const [field,label] of [['businessAsset','Obchodní majetek'],['exemptionRestricted','Vyloučení z osvobození'],['cryptoEligibleLegacy','Krypto osvobození']]){
       const value = colMap[field] >= 0 ? String(r[colMap[field]] || '').trim().toLowerCase() : '';
       if (value && !['1','0','yes','no','y','n','ano','ne','a','true','false','eligible','způsobilé','zpusobile'].includes(value)) issues.push({severity:'error',row:sourceRow,code:'INVALID_FIELD',value:label});
@@ -1621,6 +1659,20 @@ function normalizeRows(csvResult){
     });
   }
   return { trades, discarded, evidenceCount, provisionalCount, unsupportedCurrencies: [...unsupportedCurrs], issues };
+}
+
+// Whether a disposal may take part in the annual CZK 100,000 amount test.
+// EMT and crypto disposals before 15 February 2025 are excluded.
+function amountTestEligible(g){
+  const crypto = isCryptoType(g.trade.assetType);
+  const cryptoEffective = g.trade.settleDate >= new Date(2025,1,15);
+  return !g.trade.businessAsset && g.trade.cryptoExemptionEligible
+    && (!crypto || (cryptoEffective && g.trade.assetType !== 'emt'))
+    && g.pairs.every(p=>!p.buy.businessAsset && p.buy.cryptoExemptionEligible);
+}
+
+function amountTestKey(g){
+  return g.year + ':' + (isCryptoType(g.trade.assetType) ? 'crypto' : 'security');
 }
 
 function computeAll(trades){
@@ -1672,19 +1724,13 @@ function computeAll(trades){
   // trades that failed the holding-period test.
   const amountTestGross = new Map();
   for (const g of groups){
-    const crypto = isCryptoType(g.trade.assetType);
-    const cryptoEffective = g.trade.settleDate >= new Date(2025,1,15);
-    const eligible = !g.trade.businessAsset && g.trade.cryptoExemptionEligible && (!crypto || (cryptoEffective && g.trade.assetType !== 'emt')) && g.pairs.every(p=>!p.buy.businessAsset && p.buy.cryptoExemptionEligible);
-    if (!eligible) continue;
-    const key = g.year + ':' + (crypto ? 'crypto' : 'security');
+    if (!amountTestEligible(g)) continue;
+    const key = amountTestKey(g);
     amountTestGross.set(key, (amountTestGross.get(key) || 0) + g.taxInc + g.exemptC);
   }
   for (const g of groups){
-    const crypto = isCryptoType(g.trade.assetType);
-    const cryptoEffective = g.trade.settleDate >= new Date(2025,1,15);
-    const eligible = !g.trade.businessAsset && g.trade.cryptoExemptionEligible && (!crypto || (cryptoEffective && g.trade.assetType !== 'emt')) && g.pairs.every(p=>!p.buy.businessAsset && p.buy.cryptoExemptionEligible);
-    const key = g.year + ':' + (crypto ? 'crypto' : 'security');
-    if (eligible && (amountTestGross.get(key) || 0) > 0 && (amountTestGross.get(key) || 0) <= 100000){
+    const gross = amountTestGross.get(amountTestKey(g)) || 0;
+    if (amountTestEligible(g) && gross > 0 && gross <= 100000){
       g.exemptC += g.taxInc;
       g.exemptOutC += g.taxOut;
       g.amountTestExemptC += g.taxInc;
@@ -1819,6 +1865,36 @@ function computeAll(trades){
   return { groups, openPos, flow, byYear: byYearList, bySymbol: bySymbolArr, reportGroups, issues, warnings };
 }
 
+// Combine open lots per symbol, currency and direction. Lots in different
+// currencies are never added together. bookCostCZK uses the GFŘ rate of each
+// lot's own year, which matches how the acquisition cost is later claimed.
+function combineOpenPositions(openPos){
+  const combined = new Map();
+  for (const pos of openPos){
+    const tr = pos.trade;
+    const key = [tr.symbol, tr.currency, pos.kind].join('|');
+    let rec = combined.get(key);
+    if (!rec){
+      rec = {key, symbol:tr.symbol, currency:tr.currency, kind:pos.kind, assetType:tr.assetType,
+        totalQty:0, totalBookCostNative:0, bookCostCZK:0, lots:[]};
+      combined.set(key, rec);
+    }
+    const cost = Math.abs(pos.objem);
+    rec.totalQty += pos.qty;
+    rec.totalBookCostNative += cost;
+    rec.bookCostCZK += cost * rateFor(tr.currency, tr.year);
+    rec.lots.push(pos);
+  }
+  const list = [...combined.values()].sort((a,b)=>a.symbol.localeCompare(b.symbol,'cs') || a.currency.localeCompare(b.currency));
+  const counts = new Map();
+  for (const rec of list) counts.set(rec.symbol, (counts.get(rec.symbol) || 0) + 1);
+  for (const rec of list){
+    rec.avgEntryPrice = rec.totalQty > 0 ? rec.totalBookCostNative / rec.totalQty : 0;
+    rec.label = counts.get(rec.symbol) > 1 ? rec.symbol + ' (' + rec.currency + (rec.kind === 'S' ? ', short' : '') + ')' : rec.symbol;
+  }
+  return list;
+}
+
 function processSymbol(sym, ts){
   const lots = [];
   const shorts = [];
@@ -1918,7 +1994,7 @@ function processSymbol(sym, ts){
 
 <script>
 // ---------------------------------------------------------------------------
-// PIGGY UI & PRESENTATION LAYER (v1.1.0)
+// PIGGY UI & PRESENTATION LAYER
 // ---------------------------------------------------------------------------
 "use strict";
 
@@ -2086,7 +2162,7 @@ const I18N = {
     alert5M: "📢 V roce {year} bylo nalezeno {count} jednotlivých osvobozených příjmů nad 5 000 000 Kč. Ověřte povinnost samostatného oznámení podle § 38v ZDP.",
     warnUnsupportedCurrs: "Některé řádky byly přeskočeny kvůli nepodporované měně: {currs}. Piggy podporuje CZK, USD a EUR s oficiálními jednotnými kurzy GFŘ.",
     warnCryptoEligibility: "U kryptoaktiv {symbols} Piggy automaticky vyhodnocuje použitelné časové a hodnotové testy. Pokud je osvobození z konkrétního právního důvodu nepoužitelné, nastavte volitelný sloupec „Vyloučení z osvobození“ na Ano. DEX swap zadejte jako prodej odeslaného a nákup přijatého tokenu.",
-    warnProvisionalRate: "Pro rok {year} ještě GFŘ nevyhlásilo oficiální jednotné kurzy měn. Výpočty pro rok {year} jsou orientační s použitím kurzu roku 2025.",
+    warnProvisionalRate: "Pro rok {year} ještě GFŘ nevyhlásilo oficiální jednotné kurzy měn. Výpočty pro rok {year} jsou orientační s použitím kurzu roku {base}.",
     issueUnsupportedOperation: "Ve sloupci „Směr“ chybí podporovaná operace (Nákup nebo Prodej).",
     issueInvalidDate: "Ve sloupci „Datum obchodu“ chybí platné datum transakce.",
     issueMissingSymbol: "Ve sloupci „Symbol“ chybí označení aktiva.",
@@ -2098,6 +2174,7 @@ const I18N = {
     issueMissingValuation: "U prodeje/swapu {symbol} chybí hodnota ve sloupci „Zdroj ocenění“.",
     taxBaseNote: "Základ daně = Daňové příjmy − Daňové výdaje. Upozornění: Ztrátu z prodeje cenných papírů nelze v ČR kompenzovat proti příjmům ze zaměstnání ani přenášet do dalších let.",
     itemsCount: "{n} položek",
+    itemsCountFew: "{n} položky",
     itemCount: "1 položka",
     clipboardEmpty: "Schránka je prázdná nebo neobsahuje text.",
     clipboardError: "Oprávnění ke schránce nebylo uděleno. Použijte Ctrl+V nebo Cmd+V.",
@@ -2261,7 +2338,7 @@ const I18N = {
     alert5M: "📢 {count} individual exempt incomes above CZK 5,000,000 were found in {year}. Verify the separate notification duty under § 38v ZDP.",
     warnUnsupportedCurrs: "Some rows were skipped due to unsupported currency: {currs}. Piggy supports CZK, USD, and EUR with official GFŘ uniform rates.",
     warnCryptoEligibility: "For crypto-assets {symbols}, Piggy automatically evaluates the applicable holding-period and proceeds tests. If a specific legal restriction prevents an exemption, set the optional Czech source column “Vyloučení z osvobození” to Yes. Record a DEX swap as a sale of the outgoing token and a purchase of the incoming token.",
-    warnProvisionalRate: "Official GFŘ uniform rates for {year} have not yet been gazetted. Calculations for {year} are provisional estimates using 2025 rates.",
+    warnProvisionalRate: "Official GFŘ uniform rates for {year} have not yet been gazetted. Calculations for {year} are provisional estimates using {base} rates.",
     issueUnsupportedOperation: "Enter Buy or Sell in the Czech source column “Směr”.",
     issueInvalidDate: "Enter a valid transaction date in the Czech source column “Datum obchodu”.",
     issueMissingSymbol: "Enter the asset identifier in the Czech source column “Symbol”.",
@@ -2310,6 +2387,7 @@ function issueText(issue){
     INVALID_FIELD: ['Neplatná hodnota ve sloupci „{value}“.','Invalid value in Czech source column “{value}”.'],
     WALLET_REVIEW: ['{symbol}: pohyb peněženky čeká na ověření a zatím není ve výpočtu. Ověřte druh obchodu, cenu a zdroj.', '{symbol}: wallet activity is pending review and excluded from the calculation. Verify the trade type, price and source.'],
     MARKET_ESTIMATE: ['{symbol}: použitá cena je tržní odhad. Ověřte skutečnou protihodnotu.', '{symbol}: the price is a market estimate. Verify the actual consideration.'],
+    AMBIGUOUS_NUMBER: ['{symbol}: hodnota ve sloupci „{value}“ může být desetinná čárka i oddělovač tisíců. Piggy ji čte jako desetinné číslo. Ověřte ji, nebo ji zapište bez oddělovače tisíců.','{symbol}: the value in column “{value}” could use a decimal comma or a thousands separator. Piggy reads it as a decimal. Check it, or write it without a thousands separator.'],
     BUSINESS_REVIEW: ['{symbol}: obchodní majetek vyžaduje samostatné posouzení. Osvobození nebylo použito.','{symbol}: “Obchodní majetek” requires separate tax review. No exemption was applied.']
   };
   if (extra[issue.code]) return extra[issue.code][currentLang==='en'?1:0].replace('{value}',issue.value||'').replace('{symbol}',issue.symbol||'');
@@ -2333,7 +2411,7 @@ function warningText(warning){
   if (typeof warning === 'string') return warning;
   if (warning.code === 'UNSUPPORTED_CURRENCY') return t('warnUnsupportedCurrs', {currs:warning.currs}) + (warning.source ? ' ('+warning.source+')' : '');
   if (warning.code === 'CRYPTO_ELIGIBILITY') return t('warnCryptoEligibility', {symbols:warning.symbols});
-  if (warning.code === 'PROVISIONAL_RATE') return t('warnProvisionalRate', {year:warning.year});
+  if (warning.code === 'PROVISIONAL_RATE') return t('warnProvisionalRate', {year:warning.year, base:RATE_YEARS[RATE_YEARS.length-1]});
   return warning.message || warning.code || '';
 }
 
@@ -2365,6 +2443,7 @@ function applyI18n(){
   if (flagEl) flagEl.textContent = t('langFlag');
   const nameEl = $('langName');
   if (nameEl) nameEl.textContent = t('langName');
+  renderRatesTable();
   enhanceScrollableTables();
 }
 
@@ -2470,6 +2549,11 @@ function typeLabel(tObj, groups){
   return g && g.hasOpenShort ? {text: t('typeShortSale'), cls:'t-short'} : {text: t('typeSell'), cls:'t-sell'};
 }
 
+function countLabel(n){
+  if (n === 1) return t('itemCount');
+  return t(currentLang === 'cs' && n >= 2 && n <= 4 ? 'itemsCountFew' : 'itemsCount', {n});
+}
+
 function processText(text, sourceName){
   const csv = parseCsv(text);
   if (csv.error){ showError(csv.error + (sourceName ? ' ('+sourceName+')' : '')); return null; }
@@ -2538,7 +2622,7 @@ function renderLoaded(){
     return;
   }
   if (box) box.hidden = false;
-  if (countEl) countEl.textContent = loadedFiles.length === 1 ? t('itemCount') : t('itemsCount', { n: loadedFiles.length });
+  if (countEl) countEl.textContent = countLabel(loadedFiles.length);
   if (chipsEl){
     chipsEl.innerHTML = loadedFiles.map((f,i)=>{
       const {discarded, evidenceCount, provisionalCount} = f.trades.importCounts;
@@ -2660,7 +2744,7 @@ function renderReview(issues, readiness){
     ['reviewActivity','walletCheck',['WALLET_REVIEW']],
     ['reviewRates','rateCheck',['UNPUBLISHED_RATE','MARKET_ESTIMATE','MISSING_VALUATION_SOURCE']],
     ['reviewFifo','fifoCheck',['MISSING_ACQUISITION','DUPLICATE_LEG']],
-    ['reviewInput','sourceCheck',['MISSING_COLUMN','INVALID_FIELD','UNSUPPORTED_OPERATION','INVALID_DATE','MISSING_SYMBOL','UNSUPPORTED_CURRENCY','INVALID_AMOUNT','UNKNOWN_ASSET_TYPE']],
+    ['reviewInput','sourceCheck',['MISSING_COLUMN','INVALID_FIELD','AMBIGUOUS_NUMBER','UNSUPPORTED_OPERATION','INVALID_DATE','MISSING_SYMBOL','UNSUPPORTED_CURRENCY','INVALID_AMOUNT','UNKNOWN_ASSET_TYPE']],
     ['reviewOther','otherCheck',[]]
   ];
   const sections = new Map(groups.map(([key]) => [key,[]]));
@@ -2843,7 +2927,7 @@ function renderRoky(st){
     const list = st.flow.filter(f=>f.trade.year===year)
       .sort((a,b)=> a.trade.tradeDate-b.trade.tradeDate || a.trade.id-b.trade.id);
     if (!list.length) continue;
-    const countTrades = list.length === 1 ? t('itemCount') : t('itemsCount', { n: list.length });
+    const countTrades = countLabel(list.length);
     h += '<h3 class="group" id="rok-'+year+'">' + t('colYear') + ' ' + year + ' (' + countTrades + ')</h3>';
     h += '<table><thead><tr>' +
       '<th>' + t('colDateTime') + '</th>' +
@@ -2876,7 +2960,7 @@ function renderRoky(st){
         '<td class="num">'+fmtMoney(tTrade.price, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.fee, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(objemOf(tTrade), tTrade.currency)+'</td>' +
-        '<td class="num" style="font-weight:600;color:'+(g && g.profit>=0?'var(--green)':'var(--red)')+'">'+(g ? fmtMoney(g.profit, tTrade.currency) : '—')+'</td>' +
+        '<td class="num profit '+(g ? pnlClass(g.profit) : 'dim')+'">'+(g ? fmtMoney(g.profit, tTrade.currency) : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(g.taxInc, 'CZK') : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(-g.taxOut, 'CZK') : '—')+'</td></tr>';
     }
@@ -2915,7 +2999,7 @@ function renderAkcie(st){
         '<td class="num">'+fmtMoney(tTrade.price, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.fee, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(objemOf(tTrade), tTrade.currency)+'</td>' +
-        '<td class="num" style="font-weight:600;color:'+(g && g.profit>=0?'var(--green)':'var(--red)')+'">'+(g ? fmtMoney(g.profit, tTrade.currency) : '—')+'</td>' +
+        '<td class="num profit '+(g ? pnlClass(g.profit) : 'dim')+'">'+(g ? fmtMoney(g.profit, tTrade.currency) : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(g.taxInc, 'CZK') : '—')+'</td>' +
         '<td class="num">'+(g ? fmtMoney(-g.taxOut, 'CZK') : '—')+'</td>' +
         '<td class="num" style="font-weight:700">'+fmt(f.net, 4)+'</td></tr>';
@@ -2925,285 +3009,131 @@ function renderAkcie(st){
   el.innerHTML = h;
 }
 
-// ---- Open Positions with Real-Time Current Market Price & P/L --------------
-function getCombinedPositions(st){
-  const combined = new Map();
-  if (!st || !st.openPos) return combined;
+// ---- Open positions ---------------------------------------------------------
+// One valuation pass shared by the full render and the live update while typing.
+const POSITION_COLORS = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#f97316','#14b8a6','#6366f1','#84cc16','#e11d48'];
 
-  for (const pos of st.openPos){
-    const sym = pos.trade.symbol;
-    const bookCostNative = Math.abs(pos.objem);
+function valuePositions(st){
+  const recs = combineOpenPositions(st && st.openPos ? st.openPos : []);
+  const valuationYear = new Date().getFullYear();
+  const totals = {valueCZK:0, costCZK:0, pricedCostCZK:0, pnlCZK:0, priced:0};
+  recs.forEach((rec, i)=>{
+    const price = marketPrices[rec.key];
+    rec.hasPrice = price != null;
+    rec.color = POSITION_COLORS[i % POSITION_COLORS.length];
+    rec.curPrice = rec.hasPrice ? price : rec.avgEntryPrice;
+    rec.curValueNative = rec.hasPrice ? price * rec.totalQty : rec.totalBookCostNative;
+    // Market value uses the latest available GFŘ rate; cost uses each lot's own year.
+    rec.curValueCZK = rec.hasPrice ? rec.curValueNative * rateFor(rec.currency, valuationYear) : rec.bookCostCZK;
+    const dir = rec.kind === 'S' ? -1 : 1;
+    rec.pnlNative = rec.hasPrice ? dir * (rec.curValueNative - rec.totalBookCostNative) : null;
+    rec.pnlCZK = rec.hasPrice ? dir * (rec.curValueCZK - rec.bookCostCZK) : null;
+    rec.roiPct = rec.hasPrice && rec.totalBookCostNative > 0 ? rec.pnlNative / rec.totalBookCostNative * 100 : null;
+    totals.valueCZK += rec.curValueCZK;
+    totals.costCZK += rec.bookCostCZK;
+    if (rec.hasPrice){ totals.priced++; totals.pnlCZK += rec.pnlCZK; totals.pricedCostCZK += rec.bookCostCZK; }
+  });
+  totals.roiPct = totals.pricedCostCZK > 0 ? totals.pnlCZK / totals.pricedCostCZK * 100 : null;
+  const slices = recs.filter(r=>r.curValueCZK > 0)
+    .map(r=>({label:r.label, czk:r.curValueCZK, color:r.color, qty:r.totalQty}))
+    .sort((a,b)=>b.czk-a.czk);
+  return {recs, totals, slices};
+}
 
-    if (!combined.has(sym)){
-      combined.set(sym, {
-        symbol: sym,
-        currency: pos.trade.currency,
-        kind: pos.kind,
-        totalQty: 0,
-        totalBookCostNative: 0,
-        lots: []
-      });
-    }
-    const rec = combined.get(sym);
-    rec.totalQty += pos.qty;
-    rec.totalBookCostNative += bookCostNative;
-    rec.lots.push(pos);
-  }
+function signed(n, currency){ return (n >= 0 ? '+' : '') + fmtMoney(n, currency); }
+function pctText(p){ return '(' + (p >= 0 ? '+' : '') + p.toFixed(1) + '%)'; }
+function pnlClass(n){ return n == null ? '' : n >= 0 ? 'is-gain' : 'is-loss'; }
 
-  for (const [sym, rec] of combined.entries()){
-    rec.avgEntryPrice = rec.totalQty > 0 ? (rec.totalBookCostNative / rec.totalQty) : 0;
-  }
-  return combined;
+function kpiPnlHtml(totals){
+  if (!totals.priced) return '<span class="dim">—</span>';
+  return signed(totals.pnlCZK, 'CZK') + (totals.roiPct == null ? '' : ' <small>' + pctText(totals.roiPct) + '</small>');
+}
+
+function rowPnlHtml(rec){
+  if (rec.pnlNative == null) return '<span class="dim">—</span>';
+  return signed(rec.pnlNative, rec.currency) + (rec.roiPct == null ? '' : '<br><small>' + pctText(rec.roiPct) + '</small>');
 }
 
 function renderPieCardHtml(slices, totalPortfolioCZK){
   let h = '<div class="pie-card">';
-  h += '<div class="pie-card-title"><span>' + t('pieCardTitle') + '</span><span style="font-size:12.5px;font-weight:700;color:var(--ink-sub)">' + t('pieTotal') + ' ' + fmtMoney(totalPortfolioCZK, 'CZK') + '</span></div>';
-  h += '<div class="pie-flex">';
-  h += '<div class="pie-chart-wrap">';
-  h += renderDonutSvg(slices, totalPortfolioCZK);
-  h += '</div>';
-  h += '<div class="pie-legend-list">';
-  for (const s of slices){
-    const pct = totalPortfolioCZK > 0 ? (s.czk / totalPortfolioCZK) * 100 : 0;
-    h += '<div class="pie-legend-row">';
-    h += '<div class="pie-legend-left">';
-    h += '<div class="pie-legend-color" style="background:' + s.color + '"></div>';
-    h += '<span class="pie-legend-sym">' + esc(s.label) + '</span>';
-    h += '</div>';
-    h += '<div style="display:flex;align-items:center;gap:12px">';
-    h += '<span class="pie-legend-val">' + fmtMoney(s.czk, 'CZK') + '</span>';
-    h += '<span class="pie-legend-pct">' + pct.toFixed(1) + '%</span>';
-    h += '</div>';
-    h += '</div>';
+  h += '<div class="pie-card-title"><span>' + t('pieCardTitle') + '</span><span class="pie-card-total">' + t('pieTotal') + ' ' + fmtMoney(totalPortfolioCZK, 'CZK') + '</span></div>';
+  h += '<div class="pie-flex"><div class="pie-chart-wrap">' + renderDonutSvg(slices, totalPortfolioCZK) + '</div><div class="pie-legend-list">';
+  for (const sl of slices){
+    const pct = totalPortfolioCZK > 0 ? (sl.czk / totalPortfolioCZK) * 100 : 0;
+    h += '<div class="pie-legend-row"><div class="pie-legend-left"><div class="pie-legend-color" style="background:' + sl.color + '"></div>' +
+      '<span class="pie-legend-sym">' + esc(sl.label) + '</span></div><div class="pie-legend-right">' +
+      '<span class="pie-legend-val">' + fmtMoney(sl.czk, 'CZK') + '</span><span class="pie-legend-pct">' + pct.toFixed(1) + '%</span></div></div>';
   }
-  h += '</div>';
-  h += '</div>';
-  h += '</div>';
-  return h;
+  return h + '</div></div></div>';
 }
 
-// In-place live valuation updates without rebuilding DOM inputs (preserves typing focus)
+// In-place updates keep focus in the price input while the user types.
 function updatePositionsLive(){
   if (!state || !state.openPos) return;
-  const currYear = new Date().getFullYear();
-  const combined = getCombinedPositions(state);
-
-  let totalPortfolioCZK = 0;
-  let totalCostBasisCZK = 0;
-  let unrealizedProfitCZK = 0;
-
-  const slices = [];
-  const palette = [
-    '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
-    '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#84cc16', '#e11d48'
-  ];
-  let pIdx = 0;
-
-  for (const [sym, rec] of combined.entries()){
-    const hasCustom = marketPrices[sym] != null;
-    const curPrice = hasCustom ? marketPrices[sym] : rec.avgEntryPrice;
-    const curValueNative = hasCustom ? (curPrice * rec.totalQty) : rec.totalBookCostNative;
-    const isShort = rec.kind === 'S';
-    const posProfitNative = hasCustom ? (isShort ? (rec.totalBookCostNative - curValueNative) : (curValueNative - rec.totalBookCostNative)) : 0;
-    const posRoiPct = (hasCustom && rec.totalBookCostNative > 0) ? (posProfitNative / rec.totalBookCostNative) * 100 : 0;
-
-    const rate = rateFor(rec.currency, currYear);
-    const curValueCZK = curValueNative * rate;
-    const bookCostCZK = rec.totalBookCostNative * rate;
-    const posProfitCZK = posProfitNative * rate;
-
-    rec.curPrice = curPrice;
-    rec.curValueNative = curValueNative;
-    rec.curValueCZK = curValueCZK;
-    rec.bookCostCZK = bookCostCZK;
-    rec.posProfitNative = posProfitNative;
-    rec.posRoiPct = posRoiPct;
-    rec.posProfitCZK = posProfitCZK;
-
-    totalPortfolioCZK += curValueCZK;
-    totalCostBasisCZK += bookCostCZK;
-    unrealizedProfitCZK += posProfitCZK;
-
-    if (curValueCZK > 0){
-      slices.push({
-        label: sym,
-        czk: curValueCZK,
-        color: palette[pIdx++ % palette.length],
-        qty: rec.totalQty
-      });
-    }
-  }
-
-  slices.sort((a,b)=>b.czk - a.czk);
-  const unrealizedRoiPct = totalCostBasisCZK > 0 ? (unrealizedProfitCZK / totalCostBasisCZK) * 100 : 0;
-
-  // Update KPI card DOM in-place
+  const {recs, totals, slices} = valuePositions(state);
   const elTot = $('kpi-total-portfolio');
-  if (elTot) elTot.textContent = fmtMoney(totalPortfolioCZK, 'CZK');
-  const elSec = $('kpi-sec-valuation');
-  if (elSec) elSec.textContent = fmtMoney(totalCostBasisCZK, 'CZK');
-  const elPnlCard = $('kpi-card-pnl');
-  if (elPnlCard){
-    elPnlCard.style.borderColor = unrealizedProfitCZK >= 0 ? '#6ee7b7' : '#fca5a5';
-    elPnlCard.style.background = unrealizedProfitCZK >= 0 ? '#ecfdf5' : '#fef2f2';
-    const elPnlVal = $('kpi-pnl-val');
-    if (elPnlVal){
-      elPnlVal.style.color = unrealizedProfitCZK >= 0 ? 'var(--green)' : 'var(--red)';
-      elPnlVal.innerHTML = (unrealizedProfitCZK>=0?'+':'') + fmtMoney(unrealizedProfitCZK, 'CZK') + ' <span style="font-size:13px;font-weight:600">('+(unrealizedRoiPct>=0?'+':'')+unrealizedRoiPct.toFixed(1)+'%)</span>';
-    }
+  if (elTot) elTot.textContent = fmtMoney(totals.valueCZK, 'CZK');
+  const card = $('kpi-card-pnl');
+  if (card){
+    card.classList.remove('is-gain','is-loss');
+    if (totals.priced) card.classList.add(pnlClass(totals.pnlCZK));
+    $('kpi-pnl-val').innerHTML = kpiPnlHtml(totals);
   }
-
-  // Update individual table rows in-place
-  for (const [sym, rec] of combined.entries()){
-    const row = $('pos-row-' + sym);
+  for (const rec of recs){
+    const row = document.querySelector('#table-openpos tr[data-key="' + CSS.escape(rec.key) + '"]');
     if (!row) continue;
-    const curValCell = row.querySelector('.cell-cur-val');
-    if (curValCell) curValCell.textContent = fmtMoney(rec.curValueNative, rec.currency);
-
+    row.querySelector('.cell-cur-val').textContent = fmtMoney(rec.curValueNative, rec.currency);
     const pnlCell = row.querySelector('.cell-pnl');
-    if (pnlCell){
-      pnlCell.style.color = rec.posProfitNative >= 0 ? 'var(--green)' : 'var(--red)';
-      pnlCell.innerHTML = (rec.posProfitNative>=0?'+':'') + fmtMoney(rec.posProfitNative, rec.currency) +
-        '<br><span style="font-size:11px;font-weight:600">(' + (rec.posRoiPct>=0?'+':'') + rec.posRoiPct.toFixed(1) + '%)</span>';
-    }
-
-    const weight = totalPortfolioCZK > 0 ? (rec.curValueCZK / totalPortfolioCZK) * 100 : 0;
-    const weightCell = row.querySelector('.cell-weight');
-    if (weightCell) weightCell.textContent = weight.toFixed(1) + '%';
+    pnlCell.className = 'num cell-pnl ' + pnlClass(rec.pnlNative);
+    pnlCell.innerHTML = rowPnlHtml(rec);
+    row.querySelector('.cell-weight').textContent = (totals.valueCZK > 0 ? rec.curValueCZK / totals.valueCZK * 100 : 0).toFixed(1) + '%';
   }
-
-  // Update allocation donut chart in-place
-  const pieContainer = $('openpos-pie-container');
-  if (pieContainer){
-    pieContainer.innerHTML = renderPieCardHtml(slices, totalPortfolioCZK);
-  }
+  const pie = $('openpos-pie-container');
+  if (pie) pie.innerHTML = renderPieCardHtml(slices, totals.valueCZK);
 }
 
 function renderPozice(st){
   const el = $('out-pozice');
-  const currYear = new Date().getFullYear();
-  const combined = getCombinedPositions(st);
+  if (!st.openPos.length){ el.innerHTML = '<p class="info">' + t('noOpenPos') + '</p>'; return; }
+  const {recs, totals, slices} = valuePositions(st);
 
-  if (!st.openPos.length){
-    el.innerHTML = '<p class="info">' + t('noOpenPos') + '</p>';
-    return;
-  }
+  let h = '<div class="openpos-kpi-row">' +
+    '<div class="openpos-kpi"><div class="label">' + t('kpiTotalPortfolio') + '</div><div class="val" id="kpi-total-portfolio">' + fmtMoney(totals.valueCZK, 'CZK') + '</div></div>' +
+    '<div class="openpos-kpi"><div class="label">' + t('kpiCostBasis') + '</div><div class="val" id="kpi-sec-valuation">' + fmtMoney(totals.costCZK, 'CZK') + '</div></div>' +
+    '<div class="openpos-kpi ' + (totals.priced ? pnlClass(totals.pnlCZK) : '') + '" id="kpi-card-pnl"><div class="label">' + t('kpiUnrealizedPnl') + '</div>' +
+    '<div class="val" id="kpi-pnl-val">' + kpiPnlHtml(totals) + '</div></div></div>';
+  h += '<div id="openpos-pie-container">' + renderPieCardHtml(slices, totals.valueCZK) + '</div>';
 
-  let totalPortfolioCZK = 0;
-  let totalCostBasisCZK = 0;
-  let unrealizedProfitCZK = 0;
-
-  const slices = [];
-  const palette = [
-    '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899',
-    '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#84cc16', '#e11d48'
-  ];
-  let pIdx = 0;
-
-  for (const [sym, rec] of combined.entries()){
-    const hasCustom = marketPrices[sym] != null;
-    const curPrice = hasCustom ? marketPrices[sym] : rec.avgEntryPrice;
-    const curValueNative = hasCustom ? (curPrice * rec.totalQty) : rec.totalBookCostNative;
-    const isShort = rec.kind === 'S';
-    const posProfitNative = hasCustom ? (isShort ? (rec.totalBookCostNative - curValueNative) : (curValueNative - rec.totalBookCostNative)) : 0;
-    const posRoiPct = (hasCustom && rec.totalBookCostNative > 0) ? (posProfitNative / rec.totalBookCostNative) * 100 : 0;
-
-    const rate = rateFor(rec.currency, currYear);
-    const curValueCZK = curValueNative * rate;
-    const bookCostCZK = rec.totalBookCostNative * rate;
-    const posProfitCZK = posProfitNative * rate;
-
-    rec.curPrice = curPrice;
-    rec.curValueNative = curValueNative;
-    rec.curValueCZK = curValueCZK;
-    rec.bookCostCZK = bookCostCZK;
-    rec.posProfitNative = posProfitNative;
-    rec.posRoiPct = posRoiPct;
-    rec.posProfitCZK = posProfitCZK;
-
-    totalPortfolioCZK += curValueCZK;
-    totalCostBasisCZK += bookCostCZK;
-    unrealizedProfitCZK += posProfitCZK;
-
-    if (curValueCZK > 0){
-      slices.push({
-        label: sym,
-        czk: curValueCZK,
-        color: palette[pIdx++ % palette.length],
-        qty: rec.totalQty
-      });
-    }
-  }
-
-  slices.sort((a,b)=>b.czk - a.czk);
-  const unrealizedRoiPct = totalCostBasisCZK > 0 ? (unrealizedProfitCZK / totalCostBasisCZK) * 100 : 0;
-
-  let h = '';
-
-  // 1. Dashboard Metrics Cards
-  h += '<div class="openpos-kpi-row">';
-  h += '<div class="openpos-kpi"><div class="label">' + t('kpiTotalPortfolio') + '</div><div class="val" id="kpi-total-portfolio">' + fmtMoney(totalPortfolioCZK, 'CZK') + '</div></div>';
-  h += '<div class="openpos-kpi"><div class="label">' + t('kpiCostBasis') + '</div><div class="val" id="kpi-sec-valuation">' + fmtMoney(totalCostBasisCZK, 'CZK') + '</div></div>';
-  h += '<div class="openpos-kpi" id="kpi-card-pnl" style="border-color:'+(unrealizedProfitCZK>=0?'#6ee7b7':'#fca5a5')+';background:'+(unrealizedProfitCZK>=0?'#ecfdf5':'#fef2f2')+'">' +
-    '<div class="label">' + t('kpiUnrealizedPnl') + '</div>' +
-    '<div class="val" id="kpi-pnl-val" style="color:'+(unrealizedProfitCZK>=0?'var(--green)':'var(--red)')+'">' + (unrealizedProfitCZK>=0?'+':'') + fmtMoney(unrealizedProfitCZK, 'CZK') + ' <span style="font-size:13px;font-weight:600">('+(unrealizedRoiPct>=0?'+':'')+unrealizedRoiPct.toFixed(1)+'%)</span></div></div>';
-  h += '</div>';
-
-  // 2. Asset Allocation Donut / Pie Chart Container
-  h += '<div id="openpos-pie-container">';
-  h += renderPieCardHtml(slices, totalPortfolioCZK);
-  h += '</div>';
-
-  // 3. Combined Open Positions Detailed Table with Interactive Current Price & P/L
   h += '<h3 class="group" style="margin-top:24px">' + t('secPozice') + '</h3>';
   h += '<table id="table-openpos"><thead><tr>' +
-    '<th>' + t('colSymbol') + '</th>' +
-    '<th>' + t('colDirection') + '</th>' +
-    '<th>' + t('colAcqDate') + '</th>' +
-    '<th class="num">' + t('colQuantity') + '</th>' +
-    '<th class="num">' + t('colAvgEntry') + '</th>' +
-    '<th class="num">' + t('colCurPrice') + '</th>' +
-    '<th class="num">' + t('kpiCostBasis') + '</th>' +
-    '<th class="num">' + t('colCurVal') + '</th>' +
-    '<th class="num">' + t('colUnrealizedPnlShort') + '</th>' +
-    '<th class="num">' + t('colWeight') + '</th></tr></thead><tbody>';
+    '<th>' + t('colSymbol') + '</th><th>' + t('colDirection') + '</th><th>' + t('colAcqDate') + '</th>' +
+    '<th class="num">' + t('colQuantity') + '</th><th class="num">' + t('colAvgEntry') + '</th><th class="num">' + t('colCurPrice') + '</th>' +
+    '<th class="num">' + t('kpiCostBasis') + '</th><th class="num">' + t('colCurVal') + '</th>' +
+    '<th class="num">' + t('colUnrealizedPnlShort') + '</th><th class="num">' + t('colWeight') + '</th></tr></thead><tbody>';
 
-  for (const [sym, rec] of combined.entries()){
-    const weight = totalPortfolioCZK > 0 ? (rec.curValueCZK / totalPortfolioCZK) * 100 : 0;
-    const curPriceDisplay = marketPrices[sym] != null ? marketPrices[sym] : Number(rec.avgEntryPrice.toFixed(4));
-
-    // Determine acquisition description
-    let acqHtml = '';
+  for (const rec of recs){
+    const weight = totals.valueCZK > 0 ? rec.curValueCZK / totals.valueCZK * 100 : 0;
+    let acqHtml;
     if (rec.lots.length === 1){
       acqHtml = esc(fmtDateTime(rec.lots[0].trade.tradeDate));
     } else {
       const dates = rec.lots.map(l => l.trade.tradeDate).sort((a,b)=>a-b);
-      const startStr = fmtDateTime(dates[0]).split(' ')[0];
-      const endStr = fmtDateTime(dates[dates.length-1]).split(' ')[0];
       const lotsTitle = rec.lots.map((l,idx)=>t('lot')+' '+(idx+1)+': '+fmt(l.qty,4)+' @ '+fmtMoney(l.trade.price, rec.currency)+' ('+fmtDateTime(l.trade.tradeDate)+')').join('\n');
-      acqHtml = '<span title="'+esc(lotsTitle)+'" style="cursor:help;border-bottom:1px dotted var(--ink-sub)">'+startStr+' – '+endStr+' ('+rec.lots.length+' '+t('lots')+')</span>';
+      acqHtml = '<span class="lots-hint" title="'+esc(lotsTitle)+'">'+fmtDate(dates[0])+' – '+fmtDate(dates[dates.length-1])+' ('+rec.lots.length+' '+t('lots')+')</span>';
     }
-
-    h += '<tr id="pos-row-' + esc(sym) + '" data-sym="' + esc(sym) + '"><td><strong>' + esc(sym) + '</strong></td>' +
+    const inputValue = rec.hasPrice ? marketPrices[rec.key] : '';
+    h += '<tr data-key="' + esc(rec.key) + '"><td><strong>' + esc(rec.label) + '</strong></td>' +
       '<td><span class="type ' + (rec.kind==='B'?'t-buy':'t-short') + '">' + t(rec.kind==='B'?'typeLong':'typeShort') + '</span></td>' +
       '<td>' + acqHtml + '</td>' +
       '<td class="num">' + fmt(rec.totalQty, 4) + '</td>' +
       '<td class="num">' + fmtMoney(rec.avgEntryPrice, rec.currency) + '</td>' +
-      '<td class="num cell-cur-price">' +
-        '<input type="number" class="price-input" data-sym="' + esc(sym) + '" value="' + curPriceDisplay + '" step="any" min="0">' +
-        ' <span class="dim">' + currSign(rec.currency).trim() + '</span>' +
-      '</td>' +
+      '<td class="num cell-cur-price"><input type="number" inputmode="decimal" class="price-input" data-key="' + esc(rec.key) + '" value="' + inputValue + '" placeholder="' + esc(String(Number(rec.avgEntryPrice.toFixed(4)))) + '" step="any" min="0" aria-label="' + esc(t('colCurPrice') + ' ' + rec.label) + '"> <span class="dim">' + currSign(rec.currency).trim() + '</span></td>' +
       '<td class="num">' + fmtMoney(rec.totalBookCostNative, rec.currency) + '</td>' +
-      '<td class="num cell-cur-val" style="font-weight:700">' + fmtMoney(rec.curValueNative, rec.currency) + '</td>' +
-      '<td class="num cell-pnl" style="font-weight:700;color:'+(rec.posProfitNative>=0?'var(--green)':'var(--red)')+'">' +
-        (rec.posProfitNative>=0?'+':'') + fmtMoney(rec.posProfitNative, rec.currency) +
-        '<br><span style="font-size:11px;font-weight:600">(' + (rec.posRoiPct>=0?'+':'') + rec.posRoiPct.toFixed(1) + '%)</span>' +
-      '</td>' +
-      '<td class="num cell-weight" style="font-size:12px;color:var(--ink-sub)">' + weight.toFixed(1) + '%</td></tr>';
+      '<td class="num cell-cur-val">' + fmtMoney(rec.curValueNative, rec.currency) + '</td>' +
+      '<td class="num cell-pnl ' + pnlClass(rec.pnlNative) + '">' + rowPnlHtml(rec) + '</td>' +
+      '<td class="num cell-weight">' + weight.toFixed(1) + '%</td></tr>';
   }
-  h += '</tbody></table>';
-  el.innerHTML = h;
+  el.innerHTML = h + '</tbody></table>';
 }
 
 function renderDonutSvg(slices, total){
@@ -3357,13 +3287,13 @@ document.addEventListener('click', e=>{
 document.addEventListener('input', e=>{
   const input = e.target.closest('.price-input');
   if (input){
-    const sym = input.dataset.sym;
+    const key = input.dataset.key;
     const rawVal = input.value;
     const val = parseFloat(rawVal);
     if (!isNaN(val) && val >= 0){
-      marketPrices[sym] = val;
+      marketPrices[key] = val;
     } else if (rawVal.trim() === ''){
-      delete marketPrices[sym];
+      delete marketPrices[key];
     } else {
       return;
     }
@@ -3398,7 +3328,7 @@ document.addEventListener('paste', k=>{
   // Don't hijack paste inside input fields or textareas
   if (k.target && (k.target.tagName === 'INPUT' || k.target.tagName === 'TEXTAREA' || k.target.isContentEditable)) return;
   const text = (k.clipboardData||window.clipboardData).getData('text/plain');
-  if (text && /(Datum obchodu|Trade Date|Date|Nákup|Prodej|Buy|Sell)/i.test(text)){
+  if (text && !parseCsv(text).error){
     k.preventDefault();
     loadText(text, 'Pasted from clipboard');
   }
@@ -3446,13 +3376,14 @@ function exportReport(){
 }
 
 function numCZK(value){ return Number(value || 0).toFixed(2).replace('.', ','); }
+function numQty(value){ return String(Number(Number(value || 0).toFixed(8))).replace('.', ','); }
 
 function exportTaxable(){
   if (!state) return;
   const L=[csvRow(['Rok','Datum prodeje','Symbol','Klasifikace','ID transakce','Zdroj','Celkové množství','Zdanitelné množství (poměr příjmů)','Osvobozené množství (poměr příjmů)','Měna','Příjmy CZK','Výdaje CZK před ročním omezením','Zisk / ztráta CZK před ročním omezením','Protihodnota','Zdroj ocenění','Poznámka'])];
   for (const g of state.groups.filter(x=>x.taxInc>0)) L.push(csvRow([
     g.year,fmtDateTime(g.trade.tradeDate),g.symbol,assetLabel(g.trade.assetType),g.trade.transactionId,g.trade.source,
-    g.trade.qty,disposalQuantities(g).taxable,disposalQuantities(g).exempt,g.trade.currency,numCZK(g.taxInc),numCZK(g.taxOut),numCZK(g.taxInc-g.taxOut),
+    numQty(g.trade.qty),numQty(disposalQuantities(g).taxable),numQty(disposalQuantities(g).exempt),g.trade.currency,numCZK(g.taxInc),numCZK(g.taxOut),numCZK(g.taxInc-g.taxOut),
     g.trade.counterAsset,g.trade.valuationSource,g.trade.note
   ]));
   download('02_zdanitelne_prodeje.csv',L.join('\n'));
@@ -3475,7 +3406,7 @@ function exportFifo(){
   if (!state) return;
   const L=[csvRow(['Symbol','Klasifikace','Datum pořízení','Datum prodeje','Množství FIFO','Měna nákupu','Měna prodeje','Pořizovací výdaj CZK','Příjem CZK','Původní posouzení','ID nákupu','ID prodeje'])];
   for (const g of state.groups) for (const p of g.pairs) L.push(csvRow([
-    g.symbol,assetLabel(g.trade.assetType),fmtDateTime(p.buy.tradeDate),fmtDateTime(p.sell.tradeDate),p.qty,p.buy.currency,p.sell.currency,
+    g.symbol,assetLabel(g.trade.assetType),fmtDateTime(p.buy.tradeDate),fmtDateTime(p.sell.tradeDate),numQty(p.qty),p.buy.currency,p.sell.currency,
     numCZK(p.expenseCZK),numCZK(p.incomeCZK),p.treatment==='time-test'?'Časový test':'Zdanitelné',p.buy.transactionId,p.sell.transactionId
   ]));
   download('04_fifo_parovani.csv',L.join('\n'));
@@ -3488,22 +3419,21 @@ function exportIssues(){
   download('05_kontroly_a_nejasnosti.csv',L.join('\n'));
 }
 
-// Populate GFŘ exchange rates table with 2026 provisional note
-(function(){
+// GFŘ exchange-rate table. Years after the last published rate are provisional.
+function renderRatesTable(){
   const body = $('rates-body');
   if (!body) return;
-  // Add 2026 provisional row
-  const tr2026 = document.createElement('tr');
-  const isCs = (localStorage.getItem('piggy_lang') || 'cs') === 'cs';
-  tr2026.innerHTML = '<td><strong>2026</strong> <span style="font-size:11px;color:var(--text-muted);font-weight:600">(' + (isCs ? 'orientační*' : 'provisional*') + ')</span></td><td class="num">' + RATES[2025].usd.toFixed(2).replace('.',',') + ' Kč</td><td class="num">' + RATES[2025].eur.toFixed(2).replace('.',',') + ' Kč</td>';
-  body.appendChild(tr2026);
-
-  for (const y of Object.keys(RATES).sort((a,b)=>+a-+b).reverse()){
-    const tr=document.createElement('tr');
-    tr.innerHTML = '<td><strong>'+y+'</strong></td><td class="num">'+RATES[y].usd.toFixed(2).replace('.',',')+' Kč</td><td class="num">'+RATES[y].eur.toFixed(2).replace('.',',')+' Kč</td>';
-    body.appendChild(tr);
+  const last = RATE_YEARS[RATE_YEARS.length-1];
+  const rate = v => v.toFixed(2).replace('.',',') + ' Kč';
+  const rows = [];
+  for (let y = new Date().getFullYear(); y > last; y--){
+    rows.push('<tr><td><strong>'+y+'</strong> <span class="dim">('+(currentLang === 'cs' ? 'orientační*' : 'provisional*')+')</span></td><td class="num">'+rate(RATES[last].usd)+'</td><td class="num">'+rate(RATES[last].eur)+'</td></tr>');
   }
-})();
+  for (const y of [...RATE_YEARS].reverse()){
+    rows.push('<tr><td><strong>'+y+'</strong></td><td class="num">'+rate(RATES[y].usd)+'</td><td class="num">'+rate(RATES[y].eur)+'</td></tr>');
+  }
+  body.innerHTML = rows.join('');
+}
 
 // Mobile Header Auto-Collapse on Scroll Down / Reveal on Scroll Up
 (function(){
@@ -3534,6 +3464,11 @@ function exportIssues(){
 
 // Initialize localization on boot
 applyI18n();
+
+// Offline support. sw.js existed but was never registered. It cannot run from file://.
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
 </script>
 </body>
 </html>
