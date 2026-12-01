@@ -52,7 +52,7 @@ vm.runInContext('const target={dataset:{rm:0}};'+removal,c);
 assert.equal(vm.runInContext('importIssues.length',c),1);
 assert.equal(vm.runInContext('importIssues[0].datasetId===loadedFiles[0].datasetId',c),true);
 vm.runInContext('const assetLabel=x=>x; const fmtDateTime=x=>String(x); let downloaded; const download=(name,text)=>{downloaded=text};',c);
-install('numCZK');install('exportTaxable');
+install('numCZK');install('numQty');install('exportTaxable');
 const gains=calc(header+'\n1.1.2025;Nákup;A;100000;1;CZK;Akcie\n1.1.2025;Nákup;B;100000;1;CZK;Akcie\n1.3.2025;Prodej;A;120000;1;CZK;Akcie\n1.3.2025;Prodej;B;90000;1;CZK;Akcie');
 c.result=gains;
 vm.runInContext('state=result;exportTaxable()',c);
@@ -70,4 +70,27 @@ assert(tickerCollision.issues.some(i=>i.code==='MIXED_ASSET_TYPES'));
 assert.equal(tickerCollision.groups[0].pairs.length,0);
 const duplicate=calc(header+';ID transakce\n1.1.2025;Nákup;AAA;100;1;USD;Akcie;dup\n1.1.2025;Nákup;AAA;100;1;USD;Akcie;dup');
 assert(duplicate.issues.some(i=>i.code==='DUPLICATE_LEG'));
-console.log('Audit regressions passed: mapping, dates, values, exemptions, caps, quantities, annual losses, and dataset removal.');
+// parseNumber must never strip single letters or misread repeated separators.
+const num = v => vm.runInContext('parseNumber('+JSON.stringify(v)+')', c);
+assert.equal(num('1.250.000'), 1250000);
+assert.equal(num('1 250,50 Kč'), 1250.5);
+assert.equal(num('1,250.50'), 1250.5);
+assert.equal(num('1E-05'), 0.00001);
+assert.equal(num('1.5E3'), 1500);
+assert.equal(num('(100)'), -100);
+assert.equal(num('−25,5'), -25.5);
+for (const bad of ['DECK','12.3.4','1,2,3','12oops']) assert(Number.isNaN(num(bad)), bad);
+assert(calc(header+'\n1.1.2025;Nákup;AAA;100;1,250;CZK;Akcie').normalized.issues.some(i=>i.code==='AMBIGUOUS_NUMBER'));
+assert(!calc(header+'\n1.1.2025;Nákup;BTC;100;0,125;CZK;Kryptoaktivum').normalized.issues.some(i=>i.code==='AMBIGUOUS_NUMBER'));
+// ISO timestamps with fractional seconds and a zone (e.g. Revolut) convert to local time.
+const iso = vm.runInContext('parseDateTime("2025-03-05T14:30:12.123Z")', c);
+assert.equal(iso.getTime(), Date.UTC(2025,2,5,14,30,12));
+assert.equal(vm.runInContext('parseDateTime("2025-02-30T10:00:00Z")', c), null);
+// Open positions are never summed across currencies.
+const mixedOpen = calc(header+'\n1.1.2024;Nákup;AAA;100;1;USD;Akcie\n1.2.2024;Nákup;AAA;100;1;EUR;Akcie');
+c.openPos = mixedOpen.openPos;
+const combined = vm.runInContext('combineOpenPositions(openPos).map(r=>({label:r.label,currency:r.currency,cost:r.bookCostCZK}))', c);
+assert.equal(combined.length, 2);
+assert.equal(combined.map(r=>r.label).join('|'), 'AAA (EUR)|AAA (USD)');
+assert.equal(combined[1].cost.toFixed(2), (100*23.28).toFixed(2));
+console.log('Audit regressions passed: mapping, dates, values, number parsing, exemptions, caps, quantities, annual losses, open positions, and dataset removal.');
