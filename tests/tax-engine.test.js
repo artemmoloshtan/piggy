@@ -179,11 +179,11 @@ test('example template is complete and demonstrates security time tests', () => 
   ok(Boolean(mixedAapl), 'template should demonstrate a mixed exempt/taxable FIFO sale');
 });
 
-test('example template covers the six-month rule, the amount test, an in-year loss and open lots', () => {
+test('example template covers a short-held taxable sale, the amount test, an in-year loss and open lots', () => {
   const template = fs.readFileSync(path.join(__dirname, '..', 'examples', 'piggy-template.csv'), 'utf8');
   const result = calculate(template);
   const komb = result.groups.find(g => g.symbol === 'KOMB');
-  ok(komb && komb.year === 2014 && komb.taxInc === 0 && komb.timeTestExemptC > 100000, 'KOMB 2014 should be exempt by the six-month test');
+  ok(komb && komb.year === 2019 && komb.taxInc === 123000 && komb.timeTestExemptC === 0, 'KOMB 2019 should be taxable');
   const ko = result.groups.find(g => g.symbol === 'KO');
   ok(ko && ko.year === 2022 && ko.amountTestExempt && ko.taxInc === 0, 'KO 2022 should be exempt by the CZK 100,000 amount test');
   const pfe = result.groups.find(g => g.symbol === 'PFE');
@@ -194,14 +194,14 @@ test('example template covers the six-month rule, the amount test, an in-year lo
   const btc = result.groups.find(g => g.symbol === 'BTC');
   ok(btc.pairs.every(p => p.buy.tradeDate.startsWith('2021')), 'FIFO should sell the 2021 BTC lot first and keep the 2024 lot open');
 });
-test('example chart includes five years with gains and an annual loss', () => {
+test('example chart includes six years with gains and an annual loss', () => {
   const template = fs.readFileSync(path.join(__dirname, '..', 'examples', 'piggy-template.csv'), 'utf8');
   const result = calculate(template);
   const years = result.years.filter(y => y.totals.incC > 0 || y.totals.outC > 0).map(y => y.year);
-  ok(JSON.stringify(years) === JSON.stringify([2020,2021,2023,2024,2025]), 'expected five chronological chart years');
+  ok(JSON.stringify(years) === JSON.stringify([2019,2020,2021,2023,2024,2025]), 'expected six chronological chart years');
   const loss = result.reportGroups.find(g => g.year === 2023 && g.kind === 'security');
   ok(loss.expensesClaimed > loss.income && loss.taxBase === 0, 'loss year should show expenses above income and zero tax base');
-  for (const year of [2020,2021,2024]) ok(result.reportGroups.some(g => g.year === year && g.taxBase > 0), 'missing profitable year '+year);
+  for (const year of [2019,2020,2021,2024]) ok(result.reportGroups.some(g => g.year === year && g.taxBase > 0), 'missing profitable year '+year);
 });
 
 let passed = 0;
