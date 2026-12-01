@@ -179,6 +179,21 @@ test('example template is complete and demonstrates security time tests', () => 
   ok(Boolean(mixedAapl), 'template should demonstrate a mixed exempt/taxable FIFO sale');
 });
 
+test('example template covers the six-month rule, the amount test, an in-year loss and open lots', () => {
+  const template = fs.readFileSync(path.join(__dirname, '..', 'examples', 'piggy-template.csv'), 'utf8');
+  const result = calculate(template);
+  const komb = result.groups.find(g => g.symbol === 'KOMB');
+  ok(komb && komb.year === 2014 && komb.taxInc === 0 && komb.timeTestExemptC > 100000, 'KOMB 2014 should be exempt by the six-month test');
+  const ko = result.groups.find(g => g.symbol === 'KO');
+  ok(ko && ko.year === 2022 && ko.amountTestExempt && ko.taxInc === 0, 'KO 2022 should be exempt by the CZK 100,000 amount test');
+  const pfe = result.groups.find(g => g.symbol === 'PFE');
+  ok(pfe && pfe.year === 2024 && pfe.taxInc < pfe.taxOut, 'PFE 2024 should be a taxable loss');
+  const sec2024 = result.reportGroups.find(g => g.year === 2024 && g.kind === 'security');
+  ok(sec2024.taxBase > 0 && sec2024.expensesClaimed > pfe.taxOut, '2024 loss should be netted inside the year');
+  ok(!result.groups.some(g => g.symbol === 'SAP'), 'SAP should stay an open position');
+  const btc = result.groups.find(g => g.symbol === 'BTC');
+  ok(btc.pairs.every(p => p.buy.tradeDate.startsWith('2021')), 'FIFO should sell the 2021 BTC lot first and keep the 2024 lot open');
+});
 test('example chart includes five years with gains and an annual loss', () => {
   const template = fs.readFileSync(path.join(__dirname, '..', 'examples', 'piggy-template.csv'), 'utf8');
   const result = calculate(template);
