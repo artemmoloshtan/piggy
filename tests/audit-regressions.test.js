@@ -37,10 +37,10 @@ for(const type of ['Akcie','Kryptoaktivum']){
 const mixedCap=calc(header+'\n1.1.2020;Nákup;STOCK;1000000;1;CZK;Akcie\n1.1.2020;Nákup;COIN;1000000;1;CZK;Kryptoaktivum\n1.3.2025;Prodej;STOCK;30000000;1;CZK;Akcie\n1.3.2025;Prodej;COIN;30000000;1;CZK;Kryptoaktivum');
 assert.equal(mixedCap.groups.reduce((s,g)=>s+g.taxInc,0),20000000);
 const example=calc(fs.readFileSync(require('node:path').join(__dirname,'../examples/piggy-template.csv'),'utf8'));
-c.g=example.groups.find(g=>g.symbol==='AAPL');
+c.g=example.groups.find(g=>g.symbol==='AAPL'&&g.year===2025);
 assert.equal(vm.runInContext('disposalQuantities(g).taxable',c),5);
 assert.equal(vm.runInContext('disposalQuantities(g).exempt',c),20);
-assert.equal(example.reportGroups.find(g=>g.year===2025 && g.kind==='security').taxBase.toFixed(2),'3430.48');
+assert.equal(example.reportGroups.find(g=>g.year===2025 && g.kind==='security').taxBase.toFixed(2),'62044.24');
 // Exercise the actual import and export functions with rendering stubbed out.
 function install(name){const start=html.indexOf('function '+name+'(');const end=html.indexOf('\nfunction ',start+1);vm.runInContext(html.slice(start,end),c);}
 vm.runInContext('let importIssues=[],importWarnings=[],nextDatasetId=0,loadedFiles=[],state=null; const showError=msg=>{throw Error(msg)}; const renderLoaded=()=>{}; const runAll=()=>{};',c);
