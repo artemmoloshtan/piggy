@@ -288,6 +288,8 @@
   details.lots ul { margin: 6px 0 0; padding-left: 18px; font-size: 12px; }
   .price-input { width: 110px; text-align: right; box-shadow: inset 0 0 0 1px var(--accent), inset 0 2px 3px #0f0e0e; }
   .price-input::placeholder { color: #6b6768; }
+  .cell-cur-price { white-space: nowrap; }
+  .price-cur { display: inline-block; width: 2.2em; margin-left: 6px; text-align: left; }
   .price-input[aria-invalid="true"] { outline: 2px solid var(--red); }
   .openpos-kpi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 8px 0 12px; }
   .openpos-kpi { padding: 10px 12px; background: var(--win); border-top: 2px solid var(--win-hi); border-bottom: 2px solid var(--win-lo); }
@@ -2790,7 +2792,7 @@ function renderPozice(st){
     const decimal = v => currentLang === 'cs' ? String(v).replace('.', ',') : String(v);
     const inputValue = rec.hasPrice ? decimal(marketPrices[rec.key]) : '';
     h += '<tr data-key="' + esc(rec.key) + '"><td><strong>' + esc(rec.label) + '</strong></td>' +
-      '<td class="num cell-cur-price"><input type="text" inputmode="decimal" autocomplete="off" class="price-input" data-key="' + esc(rec.key) + '" value="' + esc(inputValue) + '" placeholder="' + esc(decimal(Number(rec.avgEntryPrice.toFixed(4)))) + '" aria-label="' + esc(t('colCurPrice') + ' ' + rec.label) + '"> <span class="dim">' + currSign(rec.currency).trim() + '</span></td>' +
+      '<td class="num cell-cur-price"><input type="text" inputmode="decimal" autocomplete="off" class="price-input" data-key="' + esc(rec.key) + '" value="' + esc(inputValue) + '" placeholder="' + esc(decimal(Number(rec.avgEntryPrice.toFixed(4)))) + '" aria-label="' + esc(t('colCurPrice') + ' ' + rec.label) + '"><span class="dim price-cur">' + currSign(rec.currency).trim() + '</span></td>' +
       '<td><span class="type ' + (rec.kind==='B'?'t-buy':'t-short') + '">' + t(rec.kind==='B'?'typeLong':'typeShort') + '</span></td>' +
       '<td>' + acqHtml + '</td>' +
       '<td class="num">' + fmt(rec.totalQty, 4) + '</td>' +
