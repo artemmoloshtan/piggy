@@ -2283,6 +2283,13 @@ function renderChart(st){
 }
 
 // Sales of the selected year with how each one was treated.
+// Quantity without trailing zeros: 20, 10,98, 0,00012345 (up to 8 decimals).
+function fmtQtyShort(v){
+  const r = Math.round(v * 1e8) / 1e8;
+  const dec = (String(r).split('.')[1] || '').length;
+  return fmt(r, Math.min(dec, 8));
+}
+
 function treatmentChip(g){
   if (!g) return '<span class="dim">—</span>';
   const [cls, label] = saleTreatment(g);
@@ -2295,7 +2302,7 @@ function saleTreatment(g){
   if (g.exemptC > 0 && g.taxInc <= 0) return ['chip-ok', t('treatTime')];
   if (g.exemptC > 0 && g.taxInc > 0){
     const q = disposalQuantities(g);
-    return ['chip-mixed', t('treatMixed', {e: fmt(q.exempt, q.exempt % 1 ? 4 : 0), t: fmt(q.taxable, q.taxable % 1 ? 4 : 0)})];
+    return ['chip-mixed', t('treatMixed', {e: fmtQtyShort(q.exempt), t: fmtQtyShort(q.taxable)})];
   }
   return ['chip-plain', t('treatTaxable')];
 }
