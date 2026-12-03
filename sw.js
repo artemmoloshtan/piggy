@@ -1,7 +1,7 @@
 // Service worker for Piggy offline use.
 // HTML is network-first so users get fixes and new GFŘ rates as soon as they
 // are online; static assets are cache-first.
-const CACHE_NAME = 'piggy-v1.6.0';
+const CACHE_NAME = 'piggy-v1.7.0';
 const ASSETS = [
   './',
   './index.html',
