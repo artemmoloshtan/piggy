@@ -91,11 +91,15 @@
   .pig-logo { color: var(--accent); display: flex; padding: 4px; background: var(--deep); box-shadow: inset 0 2px 3px #0f0e0e, inset 0 -1px 0 var(--line); }
   header h1 { font-size: 20px; letter-spacing: .06em; }
   header p { color: var(--muted); font-size: 12px; line-height: 1.2; }
-  .steps { display: flex; gap: 4px; flex-wrap: wrap; }
-  .step { padding: 5px 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .steps { display: flex; align-items: center; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  .step { color: var(--muted); white-space: nowrap; cursor: default; }
+  .step > span { display: inline-block; padding: 4px 0 3px; border-bottom: 2px solid transparent; }
+  .step + .step::before { content: "›"; display: inline-block; margin: 0 10px; color: var(--muted); opacity: .6; }
   .step.done { color: var(--green); }
+  .step.done::after { content: " ✓"; }
   .step.blocked { color: var(--red); }
-  .step[aria-current="step"] { background: var(--accent); color: #1b1a1a; box-shadow: none; border-top: 2px solid var(--accent-hi); border-bottom: 2px solid var(--accent-lo); }
+  .step[aria-current="step"] { color: var(--heading); }
+  .step[aria-current="step"] > span { border-bottom-color: var(--accent); }
   .header-badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .badge { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; color: var(--ink); text-decoration: none; background: var(--deep); border: 0; box-shadow: inset 0 1px 2px #0f0e0e; }
   .badge svg { width: 14px; height: 14px; fill: currentColor; }
@@ -362,11 +366,11 @@
       </div>
     </div>
     <div class="grip"></div>
-    <nav class="steps" id="steps" data-i18n-aria="stepsNav" aria-label="Kroky">
-      <a class="step" id="step-import" href="#input"><span data-i18n="stepImport">1 Import</span></a>
-      <a class="step" id="step-review" href="#checks"><span data-i18n="stepReview">2 Kontrola</span></a>
-      <a class="step" id="step-file" href="#filing"><span data-i18n="stepFile">3 Podání</span></a>
-    </nav>
+    <ol class="steps" id="steps" data-i18n-aria="stepsNav" aria-label="Kroky">
+      <li class="step" id="step-import"><span data-i18n="stepImport">1 Import</span></li>
+      <li class="step" id="step-review"><span data-i18n="stepReview">2 Kontrola</span></li>
+      <li class="step" id="step-file"><span data-i18n="stepFile">3 Podání</span></li>
+    </ol>
     <div class="header-badges">
       <button class="badge badge-lang" id="btnLang" title="Přepnout jazyk / Switch language">
         <span id="langFlag">🇬🇧</span> <span id="langName">English</span>
@@ -502,7 +506,7 @@
 
   <section class="print-only" id="print-report" lang="cs"></section>
 
-  <details class="help-section win" id="help" open>
+  <details class="help-section win" id="help">
     <summary data-i18n="helpTitle">Nápověda, kurzy a daňový průvodce</summary>
     <details id="info-rates">
       <summary data-i18n="ratesSummary">Použité směnné kurzy (Jednotné kurzy GFŘ)</summary>
@@ -2014,7 +2018,7 @@ function readFile(file){
 let helpWasEmpty = true;
 function renderLoaded(){
   const isEmpty = loadedFiles.length === 0;
-  if (isEmpty !== helpWasEmpty && $('help')) $('help').open = isEmpty;
+  if (!isEmpty && helpWasEmpty && $('help')) $('help').open = false;
   helpWasEmpty = isEmpty;
   const box = $('loaded-box');
   const countEl = $('loaded-count');
