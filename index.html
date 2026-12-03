@@ -2283,6 +2283,12 @@ function renderChart(st){
 }
 
 // Sales of the selected year with how each one was treated.
+function treatmentChip(g){
+  if (!g) return '<span class="dim">—</span>';
+  const [cls, label] = saleTreatment(g);
+  return '<span class="chip '+cls+'">'+esc(label)+'</span>';
+}
+
 function saleTreatment(g){
   if (g.hasOpenShort) return ['chip-err', t('treatMissing')];
   if (g.amountTestExemptC > 0) return ['chip-ok', t('treatAmount')];
@@ -2480,6 +2486,7 @@ function renderRoky(st){
     h += '<table><thead><tr>' +
       '<th>' + t('colDateTime') + '</th>' +
       '<th>' + t('colDirection') + '</th>' +
+      '<th>' + t('colExempt') + '</th>' +
       '<th>' + t('colSymbol') + '</th>' +
       '<th>' + t('colAssetType') + '</th>' +
       '<th class="num">' + t('colQuantity') + '</th>' +
@@ -2502,6 +2509,7 @@ function renderRoky(st){
       h += '<tr tabindex="0" data-symbol="'+esc(tTrade.symbol)+'" data-trade="'+tTrade.id+'"' + (isSale ? ' data-rowhl="sale-'+tTrade.id+'"' : '') + '>' +
         '<td>'+esc(fmtDateTime(tTrade.tradeDate))+'</td>' +
         '<td><span class="type '+tl.cls+'">'+tl.text+'</span></td>' +
+        '<td>'+treatmentChip(g)+'</td>' +
         '<td><button type="button" class="sym" data-symbol2="'+esc(tTrade.symbol)+'">'+esc(tTrade.symbol)+'</button></td>' +
         '<td>'+assetTag+'</td>' +
         '<td class="num">'+fmt(tTrade.qty, 4)+'</td>' +
@@ -2527,6 +2535,7 @@ function renderAkcie(st){
     h += '<table><thead><tr>' +
       '<th>' + t('colDateTime') + '</th>' +
       '<th>' + t('colDirection') + '</th>' +
+      '<th>' + t('colExempt') + '</th>' +
       '<th class="num">' + t('colQuantity') + '</th>' +
       '<th class="num">' + t('colPrice') + '</th>' +
       '<th class="num">' + t('colFees') + '</th>' +
@@ -2543,6 +2552,7 @@ function renderAkcie(st){
       h += '<tr tabindex="0" data-symbol="'+esc(tTrade.symbol)+'" data-trade="'+tTrade.id+'"' + (isSale ? ' data-rowhl="sale-'+tTrade.id+'"' : '') + '>' +
         '<td>'+esc(fmtDateTime(tTrade.tradeDate))+'</td>' +
         '<td><span class="type '+tl.cls+'">'+tl.text+'</span></td>' +
+        '<td>'+treatmentChip(g)+'</td>' +
         '<td class="num">'+fmt(tTrade.qty, 4)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.price, tTrade.currency)+'</td>' +
         '<td class="num">'+fmtMoney(tTrade.fee, tTrade.currency)+'</td>' +
