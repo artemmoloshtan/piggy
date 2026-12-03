@@ -2769,7 +2769,6 @@ function renderPozice(st){
     '<div class="val" id="kpi-pnl-val">' + kpiPnlHtml(totals) + '</div></div></div>';
   h += '<div id="openpos-pie-container">' + renderPieCardHtml(slices, totals.valueCZK) + '</div>';
 
-  h += '<h3 class="group">' + t('secPozice') + '</h3>';
   h += '<table id="table-openpos"><thead><tr>' +
     '<th>' + t('colSymbol') + '</th><th class="num">' + t('colCurPrice') + '</th><th>' + t('colDirection') + '</th><th>' + t('colAcqDate') + '</th>' +
     '<th class="num">' + t('colQuantity') + '</th><th class="num">' + t('colAvgEntry') + '</th>' +
@@ -2833,15 +2832,15 @@ function renderDonutSvg(slices, total){
         ' L ' + x3.toFixed(2) + ' ' + y3.toFixed(2) +
         ' A ' + r + ' ' + r + ' 0 ' + largeArc + ' 0 ' + x4.toFixed(2) + ' ' + y4.toFixed(2) + ' Z';
 
-      svg += '<path d="' + d + '" fill="' + s.color + '" stroke="#242324" stroke-width="1.5"><title>' + esc(s.label) + ': ' + fmtMoney(s.czk, 'CZK') + ' (' + ((s.czk/total)*100).toFixed(1) + '%)</title></path>';
+      svg += '<path d="' + d + '" fill="' + s.color + '" style="stroke:var(--win)" stroke-width="1.5"><title>' + esc(s.label) + ': ' + fmtMoney(s.czk, 'CZK') + ' (' + ((s.czk/total)*100).toFixed(1) + '%)</title></path>';
       curAng = endAng;
     }
   }
 
   // Center hole text
-  svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1) + '" fill="#242324"/>';
-  svg += '<text x="' + cx + '" y="114" text-anchor="middle" font-size="14.5" font-weight="800" fill="var(--ink)">' + fmtMoney(total, 'CZK', 0) + '</text>';
-  svg += '<text x="' + cx + '" y="132" text-anchor="middle" font-size="11" font-weight="600" fill="var(--ink-sub)">' + t('pieTotalVal') + '</text>';
+  svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 1) + '" style="fill:var(--win)"/>';
+  svg += '<text x="' + cx + '" y="114" text-anchor="middle" font-size="14.5" font-weight="800" style="fill:var(--ink)">' + fmtMoney(total, 'CZK', 0) + '</text>';
+  svg += '<text x="' + cx + '" y="132" text-anchor="middle" font-size="11" font-weight="600" style="fill:var(--muted)">' + t('pieTotalVal') + '</text>';
   svg += '</svg>';
   return svg;
 }
