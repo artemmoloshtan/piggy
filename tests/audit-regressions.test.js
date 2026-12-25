@@ -100,4 +100,10 @@ const combined = vm.runInContext('combineOpenPositions(openPos).map(r=>({label:r
 assert.equal(combined.length, 2);
 assert.equal(combined.map(r=>r.label).join('|'), 'AAA (EUR)|AAA (USD)');
 assert.equal(combined[1].cost.toFixed(2), (100*23.28).toFixed(2));
+// A trade from the hour skipped by the spring clock change is kept on its day.
+process.env.TZ = 'Europe/Prague';
+const skipped = calc(header+'\n28.3.2021 2:30;Nákup;AAA;100;1;CZK;Akcie').normalized;
+assert.equal(skipped.trades.length, 1);
+assert.equal(vm.runInContext('parseDateTime("28.3.2021 2:30").getDate()', c), 28);
+assert.equal(vm.runInContext('parseDateTime("28.3.2021 24:00")', c), null);
 console.log('Audit regressions passed: mapping, dates, values, number parsing, exemptions, caps, quantities, annual losses, open positions, and dataset removal.');
